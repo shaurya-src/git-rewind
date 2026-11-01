@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+workrecap-data/
+workrecap-demo/
+.DS_Store
+.venv/
