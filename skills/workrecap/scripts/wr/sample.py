@@ -1,0 +1,185 @@
+"""Synthetic demo data: a fictional developer, a fictional org and invented repositories.
+
+Nothing here is derived from any real account. Seeded, so output is identical on every run.
+Used by `workrecap demo`, the tests and examples/.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import os
+import random
+
+from .util import write_json, write_jsonl, safe_name
+
+LOGIN = "demo-user"
+ORG = "example-org"
+SINCE, UNTIL = "2022-01-01", "2026-11-30"
+
+# name, owner, private, language, first month, last month, commits/month, prs/month, description, readme, nouns
+SPEC = [
+    ("storefront-web", ORG, True, "TypeScript", "2022-03", "2026-11", (14, 70), 5.0, "Customer-facing web storefront.",
+     "Storefront web app: product catalog, cart and checkout flows.",
+     ["cart drawer", "checkout form", "search filters", "product page", "order history", "i18n strings", "analytics events"]),
+    ("storefront-api", ORG, True, "Go", "2022-06", "2025-09", (10, 38), 3.0, "", "REST API behind the storefront: orders, inventory and pricing.",
+     ["orders endpoint", "pagination", "inventory sync", "rate limiter", "pricing rules", "webhook retries", "request logging"]),
+    ("payments-service", ORG, True, "Go", "2023-02", "2026-06", (4, 22), 2.0, "Payment provider integration.", "",
+     ["refund flow", "idempotency keys", "provider timeouts", "settlement report", "retry policy"]),
+    ("mobile-app", ORG, True, "Dart", "2022-01", "2024-06", (20, 80), 4.0, "", "Cross-platform mobile client for the storefront, built with Flutter.",
+     ["onboarding screens", "push notifications", "offline cache", "deep links", "profile page", "theme tokens"]),
+    ("infra-config", ORG, True, "HCL", "2023-04", "2026-11", (2, 9), 1.0, "Infrastructure as code.", "Terraform modules and environment configs.",
+     ["staging environment", "queue autoscaling", "alert thresholds", "dns records", "secrets rotation"]),
+    ("design-system", ORG, False, "TypeScript", "2024-03", "2026-11", (6, 30), 2.5, "Shared UI components.", "Accessible, themeable UI component library.",
+     ["button variants", "modal focus trap", "date picker", "tokens", "storybook docs", "dark theme"]),
+    ("data-pipeline", ORG, True, "Python", "2025-01", "2026-11", (6, 24), 2.0, "Nightly analytics jobs.", "Scheduled jobs that build the reporting tables.",
+     ["daily rollup", "backfill script", "schema checks", "failure alerts", "partition pruning"]),
+    ("dotfiles", LOGIN, False, "Shell", "2022-01", "2026-11", (1, 6), 0.2, "Personal dev environment setup.", "My shell, editor and terminal configuration.",
+     ["zsh aliases", "editor keymap", "terminal theme", "git config", "install script"]),
+    ("learn-rust", LOGIN, False, "Rust", "2022-09", "2023-03", (3, 14), 0.0, "Rust exercises.", "Exercises while learning Rust.",
+     ["ownership examples", "iterators", "error handling", "lifetimes", "traits"]),
+    ("budget-tracker", LOGIN, False, "Svelte", "2024-06", "2025-02", (4, 26), 0.6, "Small budgeting web app.", "Local-first budgeting app built with Svelte.",
+     ["monthly view", "csv import", "category chart", "export", "settings page"]),
+    ("advent-of-code", LOGIN, False, "Python", "2022-12", "2022-12", (10, 12), 0.0, "Puzzle solutions.", "Daily puzzle solutions.",
+     ["day solver", "parser helper", "grid utils"]),
+    ("cli-toolbox", LOGIN, False, "Go", "2025-03", "2026-10", (2, 14), 0.5, "Small command-line utilities.", "A few handy CLI tools.",
+     ["file renamer", "json formatter", "port checker", "flag parsing"]),
+    ("old-prototype", LOGIN, False, "JavaScript", "2022-02", "2022-04", (2, 6), 0.0, "Abandoned prototype.", "", ["landing page", "form validation"]),
+    ("placeholder", ORG, True, "", "2022-01", "2022-01", (0, 0), 0.0, "", "", []),
+]
+VERBS = ["Add", "Fix", "Refactor", "Update", "Improve", "Remove", "Speed up", "Document"]
+PR_ARCH = ["Add {n}", "Fix {n} regression", "Refactor {n}", "Improve {n} performance", "{n}: handle edge cases", "Support {n} on mobile"]
+TEAM = ["teammate-a", "teammate-b", "teammate-c"]
+
+
+def _months(a, b):
+    y, m = map(int, a.split("-"))
+    y2, m2 = map(int, b.split("-"))
+    while (y, m) <= (y2, m2):
+        yield y, m
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+
+
+def _oid(*parts):
+    return hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()
+
+
+def _day(rng, y, m):
+    while True:
+        d = rng.randint(1, 28)
+        wd = dt.date(y, m, d).weekday()
+        if wd < 5 or rng.random() < 0.15:
+            return d
+
+
+def generate(data_dir, seed=7):
+    rng = random.Random(seed)
+    raw = os.path.join(data_dir, "raw")
+    os.makedirs(os.path.join(raw, "commits"), exist_ok=True)
+    metas, state, prs, reviews, issues = [], {}, [], [], []
+    for name, owner, private, lang, first, last, (lo, hi), prm, desc, readme, nouns in SPEC:
+        full = f"{owner}/{name}"
+        months = list(_months(first, last))
+        commits = []
+        for i, (y, m) in enumerate(months):
+            if hi == 0:
+                break
+            ramp = 0.35 + 0.65 * (i / max(1, len(months) - 1)) if name == "storefront-web" else 1.0
+            n = int(rng.uniform(lo, hi) * ramp * (0.6 if m in (8, 12) else 1.0))
+            for k in range(n):
+                d = _day(rng, y, m)
+                ts = f"{y}-{m:02d}-{d:02d}T{rng.randint(7, 19):02d}:{rng.randint(0, 59):02d}:00Z"
+                merge = rng.random() < 0.10
+                noun = rng.choice(nouns)
+                head = (f"Merge pull request #{rng.randint(10, 900)} from {LOGIN}/{noun.replace(' ', '-')}" if merge
+                        else f"{rng.choice(VERBS)} {noun}")
+                add = int(rng.lognormvariate(3.6, 1.1))
+                dele = int(add * rng.uniform(0.05, 0.8))
+                commits.append({"oid": _oid(full, y, m, k), "date": ts, "headline": head, "additions": 0 if merge else add,
+                                "deletions": 0 if merge else dele, "files": rng.randint(1, 9), "merge": merge})
+        if name == "infra-config" and commits:  # one bulk-generated change so the "bulk" flag is demonstrated
+            commits[len(commits) // 2].update(additions=41250, deletions=120, headline="Regenerate provider lockfile")
+        commits.sort(key=lambda c: c["date"])
+        if commits:
+            write_jsonl(os.path.join(raw, "commits", safe_name(full) + ".jsonl"), commits)
+        langs = [{"name": lang, "size": 90000}, {"name": "Shell", "size": 4000}] if lang else []
+        pushed = (commits[-1]["date"] if commits else f"{first}-15T09:00:00Z")
+        meta = {"full_name": full, "private": private, "fork": False, "archived": name == "old-prototype",
+                "description": desc, "created_at": f"{first}-01T09:00:00Z", "pushed_at": pushed,
+                "language": lang, "languages": langs, "readme": readme}
+        if hi > 0:
+            metas.append(meta)
+        state[full] = {"done": True, "empty": hi == 0, "commits": len(commits), "pushed_at": pushed,
+                       "sig": {"since": SINCE, "emails": []}}
+        # pull requests authored by the user
+        num = 1
+        for (y, m) in months:
+            for _ in range(int(prm) + (1 if rng.random() < prm % 1 else 0)):
+                d = _day(rng, y, m)
+                created = f"{y}-{m:02d}-{d:02d}T10:00:00Z"
+                title = rng.choice(PR_ARCH).format(n=rng.choice(nouns))
+                r = rng.random()
+                merged = r < 0.86
+                closed_dt = (dt.date(y, m, d) + dt.timedelta(days=rng.randint(0, 6))).isoformat() + "T15:00:00Z"
+                prs.append({"repo": full, "private": private, "number": num, "title": title,
+                            "state": "merged" if merged else ("closed" if r < 0.95 else "open"), "created": created,
+                            "closed": None if r >= 0.95 else closed_dt, "url": f"https://example.com/{full}/pull/{num}",
+                            "body": f"Changes {title.lower()} so the flow is simpler and easier to test.", "merged": merged,
+                            "merged_at": closed_dt if merged else None, "additions": rng.randint(5, 600),
+                            "deletions": rng.randint(0, 200), "changed_files": rng.randint(1, 14)})
+                num += 1
+        # reviews of teammates' PRs in shared repos, increasing over time
+        if owner == ORG and hi > 0:
+            for (y, m) in months:
+                for _ in range(int(rng.uniform(0, 1.2) * (1 + (y - 2022) * 0.5))):
+                    d = _day(rng, y, m)
+                    reviews.append({"repo": full, "private": private, "number": 1000 + len(reviews), "title": f"{rng.choice(PR_ARCH).format(n=rng.choice(nouns))}",
+                                    "state": "merged", "created": f"{y}-{m:02d}-{d:02d}T11:00:00Z", "closed": None,
+                                    "url": f"https://example.com/{full}/pull/{1000 + len(reviews)}", "body": "", "merged": True,
+                                    "merged_at": None, "additions": 0, "deletions": 0, "changed_files": 0})
+    issues.append({"repo": f"{ORG}/storefront-web", "private": True, "number": 7, "title": "Checkout button misaligned on small screens",
+                   "state": "closed", "created": "2022-05-04T09:00:00Z", "closed": "2022-05-05T09:00:00Z", "url": "https://example.com/issue/7", "body": ""})
+    key = lambda r: (r["created"], r["repo"], r["number"])
+    write_json(os.path.join(raw, "repos.json"), sorted(metas, key=lambda m: m["full_name"]))
+    write_jsonl(os.path.join(raw, "prs.jsonl"), sorted(prs, key=key))
+    write_jsonl(os.path.join(raw, "reviews.jsonl"), sorted(reviews, key=key))
+    write_jsonl(os.path.join(raw, "issues.jsonl"), sorted(issues, key=key))
+    write_json(os.path.join(raw, "manifest.json"), {
+        "tool_version": "sample", "login": LOGIN, "collected_at": "2026-11-30T12:00:00Z", "demo": True,
+        "options": {"since": SINCE, "until": UNTIL, "orgs": [], "exclude": [], "public_only": False, "emails": []},
+        "repos": state, "failures": [], "counts": {"repos": len(metas), "prs": len(prs), "reviews": len(reviews), "issues": len(issues)}})
+    return data_dir
+
+
+def sample_narrative():
+    """A hand-written narrative matching the synthetic data (no numbers, so it never drifts from the stats)."""
+    s = f"{ORG}/storefront-web"
+    a = f"{ORG}/storefront-api"
+    return {
+        "version": 1,
+        "summary": "A fictional five-year arc: from mobile app work to full-stack ownership of a storefront, then shared UI and data tooling.",
+        "arc": ["Flutter mobile", "Go services", "TypeScript web", "Python data"],
+        "years": {
+            "2022": {"theme": "Mobile app and first services",
+                     "highlights": [{"text": "Built most of the Flutter mobile client: onboarding, offline cache and push notifications.", "evidence": [f"{ORG}/mobile-app"]},
+                                    {"text": "Started the storefront web app and the Go API behind it.", "evidence": [s, a]},
+                                    {"text": "Worked through Advent of Code and early Rust exercises on the side.", "evidence": [f"{LOGIN}/advent-of-code", f"{LOGIN}/learn-rust"]}],
+                     "narrative": "The year centred on the mobile client while the storefront web app and its Go API got off the ground."},
+            "2023": {"theme": "Payments and infrastructure",
+                     "highlights": [{"text": "Launched the payments service with refunds and idempotency keys.", "evidence": [f"{ORG}/payments-service"]},
+                                    {"text": "Introduced infrastructure as code for staging and alerting.", "evidence": [f"{ORG}/infra-config"]}],
+                     "narrative": "Work widened from features to the plumbing around them: payments, deployment and monitoring."},
+            "2024": {"theme": "Shared design system",
+                     "highlights": [{"text": "Created the shared design system with accessible components and tokens.", "evidence": [f"{ORG}/design-system"]},
+                                    {"text": "Shipped a personal budgeting app in Svelte.", "evidence": [f"{LOGIN}/budget-tracker"]}],
+                     "narrative": "A component library unified the web and mobile look; a side project explored local-first apps."},
+            "2025": {"theme": "Data and tooling",
+                     "highlights": [{"text": "Stood up nightly analytics jobs with schema checks and alerts.", "evidence": [f"{ORG}/data-pipeline"]},
+                                    {"text": "Published small Go command-line utilities.", "evidence": [f"{LOGIN}/cli-toolbox"]}],
+                     "narrative": "Attention moved toward data reliability and small developer tools."},
+            "2026": {"theme": "Storefront polish",
+                     "highlights": [{"text": "Kept investing in the storefront web app: filters, history and analytics events.", "evidence": [s]},
+                                    {"text": "Maintained the shared design system as the main consumer.", "evidence": [f"{ORG}/design-system"]}],
+                     "narrative": "The storefront became the main focus again, supported by the design system and data pipeline."}},
+        "repos": {s: "Customer-facing web storefront: catalog, cart and checkout.", a: "Go REST API for orders, inventory and pricing.",
+                  f"{ORG}/mobile-app": "Flutter mobile client for the storefront.", f"{ORG}/design-system": "Shared accessible UI component library."},
+        "patterns": [{"text": "Review work grows steadily as the team and codebase expand.", "evidence": [s]}]}
