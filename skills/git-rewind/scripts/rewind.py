@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launcher: python3 workrecap.py <command>. Standard library only; needs the `gh` CLI for GitHub access."""
+"""Launcher: python3 rewind.py <command>. Standard library only; needs the `gh` CLI for GitHub access."""
 import os
 import sys
 

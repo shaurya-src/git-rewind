@@ -1,6 +1,6 @@
 __pycache__/
 *.pyc
-workrecap-data/
-workrecap-demo/
+git-rewind-data/
+git-rewind-demo/
 .DS_Store
 .venv/

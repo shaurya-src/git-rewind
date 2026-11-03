@@ -2,7 +2,7 @@
 
 | Step | Who sees what |
 |---|---|
-| `collect` | Talks only to GitHub through `gh`, with your existing login. Writes to `workrecap-data/raw/`. |
+| `collect` | Talks only to GitHub through `gh`, with your existing login. Writes to `git-rewind-data/raw/`. |
 | `aggregate`, `render` | Local only. No network access. |
 | Narrative step | The agent reads `digest/`. That text (commit headlines, PR titles, README excerpts, repo names) is sent to the model provider behind the agent. |
 | PDF | Chrome/Chromium/Edge runs headless on a local file with a throwaway profile. |

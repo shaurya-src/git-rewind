@@ -8,7 +8,7 @@ import unittest
 from _path import SCRIPTS
 
 ROOT = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
-SKILL_DIR = os.path.join(ROOT, "skills", "workrecap")
+SKILL_DIR = os.path.join(ROOT, "skills", "git-rewind")
 
 
 class SkillTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class SkillTests(unittest.TestCase):
         text, fm = self.frontmatter()
         name = re.search(r"^name:\s*(\S+)", fm, re.M).group(1)
         desc = re.search(r"^description:\s*(.+)$", fm, re.M).group(1)
-        self.assertEqual(name, "workrecap")
+        self.assertEqual(name, "git-rewind")
         self.assertEqual(name, os.path.basename(SKILL_DIR))
         self.assertRegex(name, r"^[a-z0-9]+(-[a-z0-9]+)*$")
         self.assertLessEqual(len(name), 64)
@@ -49,7 +49,7 @@ class SkillTests(unittest.TestCase):
 
     def test_cli_demo_end_to_end(self):
         with tempfile.TemporaryDirectory() as d:
-            r = subprocess.run([sys.executable, os.path.join(SKILL_DIR, "scripts", "workrecap.py"), "demo", "--dir", d, "--format", "html,md"],
+            r = subprocess.run([sys.executable, os.path.join(SKILL_DIR, "scripts", "rewind.py"), "demo", "--dir", d, "--format", "html,md"],
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             for f in ("report.html", "report.md"):
@@ -57,7 +57,7 @@ class SkillTests(unittest.TestCase):
 
     def test_cli_refuses_invalid_narrative(self):
         with tempfile.TemporaryDirectory() as d:
-            script = os.path.join(SKILL_DIR, "scripts", "workrecap.py")
+            script = os.path.join(SKILL_DIR, "scripts", "rewind.py")
             subprocess.run([sys.executable, script, "demo", "--dir", d, "--format", "md"], capture_output=True, text=True)
             with open(os.path.join(d, "narrative.json"), "w") as f:
                 f.write('{"version": 1, "years": {"2022": {"theme": "x", "highlights": [{"text": "y", "evidence": ["nope/nope"]}, {"text": "z", "evidence": ["nope/nope"]}]}}}')

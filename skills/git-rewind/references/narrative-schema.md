@@ -1,6 +1,6 @@
 # narrative.json schema (version 1)
 
-Written by the agent into `workrecap-data/narrative.json`. Checked by `workrecap.py narrative-check`.
+Written by the agent into `git-rewind-data/narrative.json`. Checked by `rewind.py narrative-check`.
 Everything is optional except `version`; whatever is missing falls back to plain statistics.
 
 ```json

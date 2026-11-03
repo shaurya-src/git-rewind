@@ -1,5 +1,5 @@
 ---
-name: workrecap
+name: git-rewind
 description: Builds a multi-year work report from the user's own GitHub activity (commits, pull requests, reviews, repositories) with charts, a year-by-year narrative and a PDF. Use when the user asks for a GitHub recap, year in review, work summary, contribution report, or material for a performance review, resume or promotion packet from their GitHub history, or asks to refresh an earlier report. Requires the gh CLI to be logged in.
 license: MIT
 compatibility: Python 3.9+ (standard library only), the GitHub CLI (gh) authenticated, and optionally Chrome, Chromium or Edge for PDF output.
@@ -7,20 +7,20 @@ metadata:
   version: "0.1.0"
 ---
 
-# workrecap
+# git-rewind
 
 Turns the user's GitHub history into a report: yearly statistics and charts (deterministic), plus a narrative of
 *what they actually built* (written by you from a compact digest). All data stays on the user's machine except
 what you read during the narrative step, which is why this skill asks first.
 
-The tool is `scripts/workrecap.py` in this skill's directory (use its absolute path; it is the folder that contains
+The tool is `scripts/rewind.py` in this skill's directory (use its absolute path; it is the folder that contains
 this SKILL.md). It uses only the Python standard library and the user's own `gh` login. Run all commands from the
-directory where the user wants the `workrecap-data/` folder to live (the current project is fine; the folder is
+directory where the user wants the `git-rewind-data/` folder to live (the current project is fine; the folder is
 git-ignored automatically). It always reports for the account `gh` is logged in as.
 
 ## Hard rules
 
-1. **Do not read or print anything from `workrecap-data/raw/`, `workrecap-data/stats.json` or `workrecap-data/digest/`
+1. **Do not read or print anything from `git-rewind-data/raw/`, `git-rewind-data/stats.json` or `git-rewind-data/digest/`
    until the privacy gate (step 5) is confirmed.** Command output (counts, status) is fine; repo names are not.
 2. Never print, request or store tokens. Authentication is `gh`'s job.
 3. Never `git add` the data folder or its reports.
@@ -30,7 +30,7 @@ git-ignored automatically). It always reports for the account `gh` is logged in 
 ## Workflow
 
 ### 1. Preflight
-Run `python3 <skill>/scripts/workrecap.py doctor`. Fix what it reports (it prints the fix for each failure).
+Run `python3 <skill>/scripts/rewind.py doctor`. Fix what it reports (it prints the fix for each failure).
 No Chrome/Chromium/Edge only means no PDF; HTML and Markdown still work.
 If the user only wants to see what the report looks like, run `... demo`: it renders a fictional developer's report
 from built-in synthetic data and touches no GitHub account.
@@ -67,8 +67,8 @@ that reading the digest sends that text to the model provider behind this agent.
 Only continue after an explicit answer.
 
 ### 6. Write the narrative (skip if the user chose statistics only)
-Read `references/narrative-schema.md` for the exact schema, then read `workrecap-data/digest/index.json` and
-`workrecap-data/digest/<year>.json` for each year. Write `workrecap-data/narrative.json`:
+Read `references/narrative-schema.md` for the exact schema, then read `git-rewind-data/digest/index.json` and
+`git-rewind-data/digest/<year>.json` for each year. Write `git-rewind-data/narrative.json`:
 - a short `summary` and `arc` for the whole period;
 - per year: a `theme` (max 60 chars), 2 to 5 `highlights` and a short `narrative`;
 - a one-line description for the most important repos (`repos`).
@@ -84,7 +84,7 @@ Then run `narrative-check`; fix every error and re-run until it prints "valid".
 
 ### 7. Render and hand over
 Run `render` (formats `html,md,pdf` by default; `--no-narrative` if skipped). Report the file paths under
-`workrecap-data/report/`. Give a short summary of the results in your own words (a few lines), mention the
+`git-rewind-data/report/`. Give a short summary of the results in your own words (a few lines), mention the
 limits that apply (empty or unreadable repos, merge commits counted, bulk-change repos marked with a warning sign)
 and offer to adjust scope. If PDF was skipped, say why and how to fix it.
 
@@ -97,6 +97,6 @@ needed if the privacy choice changes.
 ## Command reference
 `doctor` · `collect [--plan] [--years N | --since D --until D] [--orgs ..] [--exclude ..] [--public-only] [--email ..] [--background] [--force]`
 · `status` · `refresh` · `aggregate [--redact]` · `privacy` · `narrative-check` · `render [--format html,md,pdf] [--no-narrative]`
-· `all` (doctor, collect, aggregate, render without narrative) · `demo`. Every command takes `--dir` (default `./workrecap-data`).
+· `all` (doctor, collect, aggregate, render without narrative) · `demo`. Every command takes `--dir` (default `./git-rewind-data`).
 
 More detail: `references/data-format.md` (files and fields), `references/privacy.md` (what leaves the machine).

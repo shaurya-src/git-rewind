@@ -85,9 +85,9 @@ class CliAllTests(unittest.TestCase):
     def test_all_runs_end_to_end_against_fake_gh(self):
         import subprocess
         import sys
-        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "workrecap", "scripts", "workrecap.py")
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "git-rewind", "scripts", "rewind.py")
         with tempfile.TemporaryDirectory() as d:
-            env = dict(os.environ, WORKRECAP_GH=FAKE)
+            env = dict(os.environ, GIT_REWIND_GH=FAKE)
             r = subprocess.run([sys.executable, script, "all", "--dir", d, "--since", "2026-05-01", "--until", "2026-06-30",
                                 "--format", "html,md"], capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

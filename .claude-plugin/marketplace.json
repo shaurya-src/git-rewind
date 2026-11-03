@@ -1,11 +1,11 @@
 {
-  "name": "workrecap",
+  "name": "git-rewind",
   "owner": {
     "name": "shaurya-src"
   },
   "plugins": [
     {
-      "name": "workrecap",
+      "name": "git-rewind",
       "source": "./",
       "description": "Multi-year GitHub work report with charts, narrative and PDF.",
       "version": "0.1.0"

@@ -1,9 +1,9 @@
 # Data layout
 
-Default directory: `./workrecap-data/` (contains its own `.gitignore` with `*`).
+Default directory: `./git-rewind-data/` (contains its own `.gitignore` with `*`).
 
 ```
-workrecap-data/
+git-rewind-data/
   raw/                       output of `collect` (never leaves the machine)
     manifest.json            login, options, per-repo state, failures, counts
     repos.json               per-repo metadata: description, languages, README excerpt, visibility

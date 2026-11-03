@@ -36,7 +36,7 @@ def check():
                 add("private repo access", True, "could not read token scopes (skipped)")
     b = pdf.find_browser()
     add("pdf browser", bool(b), b or "none found (HTML and Markdown still work)",
-        "Install Google Chrome, Chromium or Edge, or set WORKRECAP_BROWSER to its path.")
+        "Install Google Chrome, Chromium or Edge, or set GIT_REWIND_BROWSER to its path.")
     return results
 
 

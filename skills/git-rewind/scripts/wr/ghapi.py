@@ -8,7 +8,7 @@ import time
 
 from .util import log
 
-GH = os.environ.get("WORKRECAP_GH", "gh")
+GH = os.environ.get("GIT_REWIND_GH", "gh")
 _RETRY_HINTS = ("rate limit", "secondary rate", "abuse", "502", "503", "504", "timeout",
                 "stream error", "connection reset", "eof", "temporarily unavailable")
 
