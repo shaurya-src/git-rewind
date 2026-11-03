@@ -1,0 +1,71 @@
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from _path import SCRIPTS
+
+ROOT = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
+SKILL_DIR = os.path.join(ROOT, "skills", "workrecap")
+
+
+class SkillTests(unittest.TestCase):
+    def frontmatter(self):
+        text = open(os.path.join(SKILL_DIR, "SKILL.md"), encoding="utf-8").read()
+        m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+        self.assertIsNotNone(m, "SKILL.md needs YAML frontmatter")
+        return text, m.group(1)
+
+    def test_agent_skills_spec_fields(self):
+        text, fm = self.frontmatter()
+        name = re.search(r"^name:\s*(\S+)", fm, re.M).group(1)
+        desc = re.search(r"^description:\s*(.+)$", fm, re.M).group(1)
+        self.assertEqual(name, "workrecap")
+        self.assertEqual(name, os.path.basename(SKILL_DIR))
+        self.assertRegex(name, r"^[a-z0-9]+(-[a-z0-9]+)*$")
+        self.assertLessEqual(len(name), 64)
+        self.assertLessEqual(len(desc), 1024)
+        self.assertLess(len(text.splitlines()), 500)
+
+    def test_privacy_gate_is_documented(self):
+        text, _ = self.frontmatter()
+        self.assertIn("Privacy gate", text)
+        self.assertIn("Do not read or print anything", text)
+
+    def test_referenced_files_exist(self):
+        text, _ = self.frontmatter()
+        for ref in set(re.findall(r"references/[\w.-]+\.md", text)):
+            self.assertTrue(os.path.exists(os.path.join(SKILL_DIR, ref)), ref)
+
+    def test_versions_agree(self):
+        import json
+        from wr.util import __version__
+        with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as f:
+            plugin = json.load(f)
+        self.assertEqual(plugin["version"], __version__)
+        self.assertIn(f'version: "{__version__}"', self.frontmatter()[1])
+
+    def test_cli_demo_end_to_end(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run([sys.executable, os.path.join(SKILL_DIR, "scripts", "workrecap.py"), "demo", "--dir", d, "--format", "html,md"],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            for f in ("report.html", "report.md"):
+                self.assertGreater(os.path.getsize(os.path.join(d, "report", f)), 1000)
+
+    def test_cli_refuses_invalid_narrative(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(SKILL_DIR, "scripts", "workrecap.py")
+            subprocess.run([sys.executable, script, "demo", "--dir", d, "--format", "md"], capture_output=True, text=True)
+            with open(os.path.join(d, "narrative.json"), "w") as f:
+                f.write('{"version": 1, "years": {"2022": {"theme": "x", "highlights": [{"text": "y", "evidence": ["nope/nope"]}, {"text": "z", "evidence": ["nope/nope"]}]}}}')
+            r = subprocess.run([sys.executable, script, "narrative-check", "--dir", d], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            r = subprocess.run([sys.executable, script, "render", "--dir", d, "--format", "md"], capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
