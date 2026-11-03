@@ -1,0 +1,15 @@
+{
+  "name": "workrecap",
+  "owner": {
+    "name": "shaurya-src"
+  },
+  "plugins": [
+    {
+      "name": "workrecap",
+      "source": "./",
+      "description": "Multi-year GitHub work report with charts, narrative and PDF.",
+      "version": "0.1.0"
+    }
+  ],
+  "description": "Skills for turning your GitHub activity into reports."
+}

@@ -1,0 +1,10 @@
+{
+  "name": "workrecap",
+  "version": "0.1.0",
+  "description": "Multi-year work report from your own GitHub activity: statistics, charts, an agent-written narrative and a PDF.",
+  "author": { "name": "shaurya-src" },
+  "homepage": "https://github.com/shaurya-src/workrecap",
+  "repository": "https://github.com/shaurya-src/workrecap",
+  "license": "MIT",
+  "keywords": ["github", "report", "year-in-review", "portfolio", "skill"]
+}
