@@ -116,9 +116,13 @@ def _load_stats(data_dir):
 
 def cmd_narrative_check(args):
     stats = _load_stats(args.dir)
-    narr = narrative.load(args.dir)
+    try:
+        narr = narrative.load(args.dir)
+    except narrative.NarrativeFormatError as e:
+        print(f"error: {e}")
+        return 1
     if narr is None:
-        print("No narrative.json found.")
+        print(f"No narrative.json found at {narrative.path(args.dir)}. Run `narrative-template` for a file to fill in.")
         return 1
     index = read_json(os.path.join(args.dir, "digest", "index.json"))
     errors, warnings = narrative.validate(narr, stats, index)
@@ -126,15 +130,31 @@ def cmd_narrative_check(args):
         print(f"warning: {w}")
     for e in errors:
         print(f"error: {e}")
-    print("narrative.json is valid." if not errors else f"{len(errors)} error(s): fix narrative.json and run this check again.")
+    print("narrative.json is valid." if not errors else f"{len(errors)} error(s): fix narrative.json as described above and run this check again.")
     return 1 if errors else 0
+
+
+def cmd_narrative_template(args):
+    stats = _load_stats(args.dir)
+    index = read_json(os.path.join(args.dir, "digest", "index.json"))
+    if not index:
+        raise SystemExit("No digest yet: run `aggregate` first.")
+    with open(narrative.template_path(args.dir), "w", encoding="utf-8") as f:  # keep the intended key order
+        json.dump(narrative.template(stats, index), f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print(f"Wrote {narrative.template_path(args.dir)}: fill in the blanks and save it as narrative.json, "
+          "then run `narrative-check`.")
+    return 0
 
 
 def cmd_render(args):
     stats = _load_stats(args.dir)
     narr = None
     if not args.no_narrative:
-        narr = narrative.load(args.dir)
+        try:
+            narr = narrative.load(args.dir)
+        except narrative.NarrativeFormatError as e:
+            raise SystemExit(f"error: {e} Or render with --no-narrative.")
         if narr is not None:
             errors, _ = narrative.validate(narr, stats, read_json(os.path.join(args.dir, "digest", "index.json")))
             if errors:
@@ -234,6 +254,9 @@ def build_parser():
     sp = sub.add_parser("narrative-check", help="validate narrative.json")
     common(sp)
     sp.set_defaults(fn=cmd_narrative_check)
+    sp = sub.add_parser("narrative-template", help="write narrative.template.json: every year with blank fields and the allowed evidence")
+    common(sp)
+    sp.set_defaults(fn=cmd_narrative_template)
     for name, fn, hlp in (("render", cmd_render, "build report.html / report.md / report.pdf"),
                           ("demo", cmd_demo, "render a report from built-in synthetic data")):
         sp = sub.add_parser(name, help=hlp)

@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "summary": "A fictional five-year arc: from mobile app work to full-stack ownership of a storefront, then shared UI and data tooling.",
+  "arc": [
+    "Flutter mobile",
+    "Go services",
+    "TypeScript web",
+    "Python data"
+  ],
+  "years": {
+    "2022": {
+      "theme": "Mobile app and first services",
+      "highlights": [
+        {
+          "text": "Built most of the Flutter mobile client: onboarding, offline cache and push notifications.",
+          "evidence": [
+            "example-org/mobile-app"
+          ]
+        },
+        {
+          "text": "Started the storefront web app and the Go API behind it.",
+          "evidence": [
+            "example-org/storefront-web",
+            "example-org/storefront-api"
+          ]
+        },
+        {
+          "text": "Worked through Advent of Code and early Rust exercises on the side.",
+          "evidence": [
+            "demo-user/advent-of-code",
+            "demo-user/learn-rust"
+          ]
+        }
+      ],
+      "narrative": "The year centred on the mobile client while the storefront web app and its Go API got off the ground."
+    },
+    "2023": {
+      "theme": "Payments and infrastructure",
+      "highlights": [
+        {
+          "text": "Launched the payments service with refunds and idempotency keys.",
+          "evidence": [
+            "example-org/payments-service"
+          ]
+        },
+        {
+          "text": "Introduced infrastructure as code for staging and alerting.",
+          "evidence": [
+            "example-org/infra-config"
+          ]
+        }
+      ],
+      "narrative": "Work widened from features to the plumbing around them: payments, deployment and monitoring."
+    },
+    "2024": {
+      "theme": "Shared design system",
+      "highlights": [
+        {
+          "text": "Created the shared design system with accessible components and tokens.",
+          "evidence": [
+            "example-org/design-system"
+          ]
+        },
+        {
+          "text": "Shipped a personal budgeting app in Svelte.",
+          "evidence": [
+            "demo-user/budget-tracker"
+          ]
+        }
+      ],
+      "narrative": "A component library unified the web and mobile look; a side project explored local-first apps."
+    },
+    "2025": {
+      "theme": "Data and tooling",
+      "highlights": [
+        {
+          "text": "Stood up nightly analytics jobs with schema checks and alerts.",
+          "evidence": [
+            "example-org/data-pipeline"
+          ]
+        },
+        {
+          "text": "Published small Go command-line utilities.",
+          "evidence": [
+            "demo-user/cli-toolbox"
+          ]
+        }
+      ],
+      "narrative": "Attention moved toward data reliability and small developer tools."
+    },
+    "2026": {
+      "theme": "Storefront polish",
+      "highlights": [
+        {
+          "text": "Kept investing in the storefront web app: filters, history and analytics events.",
+          "evidence": [
+            "example-org/storefront-web"
+          ]
+        },
+        {
+          "text": "Maintained the shared design system as the main consumer.",
+          "evidence": [
+            "example-org/design-system"
+          ]
+        }
+      ],
+      "narrative": "The storefront became the main focus again, supported by the design system and data pipeline."
+    }
+  },
+  "repos": {
+    "example-org/storefront-web": "Customer-facing web storefront: catalog, cart and checkout.",
+    "example-org/storefront-api": "Go REST API for orders, inventory and pricing.",
+    "example-org/mobile-app": "Flutter mobile client for the storefront.",
+    "example-org/design-system": "Shared accessible UI component library."
+  },
+  "patterns": [
+    {
+      "text": "Review work grows steadily as the team and codebase expand.",
+      "evidence": [
+        "example-org/storefront-web"
+      ]
+    }
+  ]
+}
