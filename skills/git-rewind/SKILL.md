@@ -95,6 +95,11 @@ Run `render` (formats `html,md,pdf` by default; `--no-narrative` if skipped). Re
 limits that apply (empty or unreadable repos, merge commits counted, bulk-change repos marked with a warning sign)
 and offer to adjust scope. If PDF was skipped, say why and how to fix it.
 
+## Comparing two periods
+After the privacy gate, `compare --a 2024 --b 2025` (each side a year or a range such as `2022..2023`) prints a table of
+deltas and writes `report/compare-<a>-vs-<b>.md`. It reads only `stats.json`, never raw data. Present it as a change in
+activity, not in impact or quality, and mention partial years.
+
 ## Refreshing an earlier report
 When the user wants updated insights: `refresh` (fetches only repos that changed), then `aggregate` (same
 `--redact` choice as before), compare `stats.json` years you are allowed to read after the gate, update the
@@ -104,7 +109,7 @@ needed if the privacy choice changes.
 ## Command reference
 `doctor` · `collect [--plan] [--years N | --since D --until D] [--orgs ..] [--exclude ..] [--public-only] [--email ..] [--background] [--force]`
 · `status` · `refresh` · `aggregate [--redact]` · `privacy` · `narrative-template` · `narrative-check`
-· `render [--format html,md,pdf] [--no-narrative]`
+· `render [--format html,md,pdf] [--no-narrative]` · `compare --a YEAR --b YEAR`
 · `all` (doctor, collect, aggregate, render without narrative) · `demo`. Every command takes `--dir` (default `./git-rewind-data`).
 
 More detail: `references/data-format.md` (files and fields), `references/privacy.md` (what leaves the machine).

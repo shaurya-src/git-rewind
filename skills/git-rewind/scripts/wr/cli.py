@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, doctor, ghapi, narrative, sample
+from . import aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, sample
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -187,6 +187,18 @@ def cmd_render(args):
     return 0
 
 
+def cmd_compare(args):
+    md, stem = compare_mod.build(_load_stats(args.dir), args.a, args.b)
+    out = os.path.join(args.dir, "report")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, stem + ".md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(md)
+    print(md)
+    print(f"Wrote {path}")
+    return 0
+
+
 def cmd_all(args):
     ok = [r for r in doctor.check() if not r["ok"] and r["check"] in ("gh installed", "gh authenticated")]
     if ok:
@@ -265,6 +277,11 @@ def build_parser():
         sp.add_argument("--no-narrative", action="store_true", help="ignore narrative.json")
         sp.add_argument("--keep-html", action="store_true")
         sp.set_defaults(fn=fn)
+    sp = sub.add_parser("compare", help="compare two years (or ranges like 2022..2023) from stats.json")
+    common(sp)
+    sp.add_argument("--a", required=True, help="first period: YYYY or YYYY..YYYY")
+    sp.add_argument("--b", required=True, help="second period: YYYY or YYYY..YYYY")
+    sp.set_defaults(fn=cmd_compare)
     sp = sub.add_parser("all", help="doctor, collect, aggregate, render (statistics only, no narrative)")
     common(sp); window(sp)
     sp.add_argument("--force", action="store_true")
