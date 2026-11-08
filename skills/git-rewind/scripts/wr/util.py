@@ -7,7 +7,7 @@ import os
 import re
 import sys
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 RAW_SCHEMA_VERSION = 2  # raw/ layout written by `collect`; 1 (no schema_version in the manifest) = git-rewind 0.1.x
 
 _KNOWN_BOTS = {"dependabot", "renovate", "renovate-bot", "github-actions", "snyk-bot", "greenkeeper", "pre-commit-ci",

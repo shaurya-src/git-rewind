@@ -4,7 +4,7 @@ description: Builds a multi-year work report from the user's own GitHub activity
 license: MIT
 compatibility: Python 3.9+ (standard library only), the GitHub CLI (gh) authenticated, and optionally Chrome, Chromium or Edge for PDF output.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # git-rewind
