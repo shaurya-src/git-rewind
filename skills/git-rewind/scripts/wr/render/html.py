@@ -185,7 +185,7 @@ def build(stats, narr=None):
         topr = [(r["name"].split("/")[-1], r["commits"]) for r in yy["repos"] if r["commits"]][:8]
         span = f'{yy["span"][0]} → {yy["span"][1]}' if yy["partial"] else ""
         a(f'''<section class="page year"><div class="yhead"><div class="yy">{y}</div>{theme_html("yt", y)}</div>
-<div class="kpis five">{_kpi(fmt(yy["commits"]), "commits")}{_kpi(yy["prs_opened"], "PRs authored", f'{yy["prs_merged"]} merged' + (f' · {yy["bot_prs"]} bot/bump' if yy.get("bot_prs") else ""))}{_kpi(yy["reviews"], "PRs reviewed", f'{yy["bot_reviews"]} bot/bump' if yy.get("bot_reviews") else "")}{_kpi(yy["repos_committed"], "repos committed to")}{_kpi(yy["active_days"], "active days", f'longest streak {yy["streak"]}')}</div>
+<div class="kpis five">{_kpi(fmt(yy["commits"]), "commits")}{_kpi(yy["prs_opened"], "PRs authored", f'{yy["prs_merged"]} merged' + (f' · {yy["bot_prs"]} bot' if yy.get("bot_prs") else ""))}{_kpi(yy["reviews"], "PRs reviewed", f'{yy["bot_reviews"]} bot' if yy.get("bot_reviews") else "")}{_kpi(yy["repos_committed"], "repos committed to")}{_kpi(yy["active_days"], "active days", f'longest streak {yy["streak"]}')}</div>
 <div class="card"><div class="ch"><h3>Daily activity</h3>{C.calendar_legend()}</div>{C.calendar(y, yy["calendar"], level, since, until)}{f'<p class="cap">Partial year: {esc(span)}</p>' if span else ""}</div>
 <div class="two"><div class="card"><h3>Contributions by month</h3>{C.vbars(list("JFMAMJJASOND"), [yy["months"]], [C.CAT[0]], 336, 190, None, False, pad=(34, 12, 22, 6))}</div>
 <div class="card"><h3>Top repositories</h3><p class="cap">Commits in {y}.</p>{C.hbars(topr, 336, C.CAT[0], 21, 150)}</div></div>
