@@ -10,7 +10,9 @@ import os
 import re
 import statistics
 
-from .util import RAW_SCHEMA_VERSION, is_bot_pr, parse_date, read_json, read_jsonl, safe_name, short, write_json, __version__
+from . import safeio
+from .util import (RAW_SCHEMA_VERSION, ensure_private_dir, is_bot_pr, parse_date, read_json, read_jsonl, safe_name, short,
+                   write_json, __version__)
 
 BOILERPLATE = re.compile(r"^(dev|develop|main|master|release)( to |\b.*base branch)|^merge\b|^bump\b|^update readme|"
                          r"^(minor|bug|hot)\s?fix(es)?$|^fix(es)?$|^wip\b|base branch", re.I)
@@ -384,14 +386,15 @@ def build_digest(raw, stats):
 
 def write_all(data_dir, redact=False):
     raw = load_raw(data_dir)
+    ensure_private_dir(data_dir)
     stats = build(raw, redact)
     index, years_out, privacy = build_digest(raw, stats)
     alias = stats.pop("_alias")
     write_json(os.path.join(data_dir, "stats.json"), stats)
     d = os.path.join(data_dir, "digest")
-    os.makedirs(d, exist_ok=True)
+    safeio.makedirs(d)
     for f in os.listdir(d):
-        os.remove(os.path.join(d, f))
+        safeio.remove(os.path.join(d, f))
     write_json(os.path.join(d, "index.json"), index)
     for y, doc in years_out.items():
         write_json(os.path.join(d, f"{y}.json"), doc)

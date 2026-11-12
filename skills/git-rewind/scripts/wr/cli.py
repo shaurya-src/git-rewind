@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, sample
+from . import aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, safeio, sample
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -61,7 +61,7 @@ def cmd_collect(args):
     if args.background:
         ensure_private_dir(args.dir)
         argv = [sys.executable, os.path.abspath(sys.argv[0]), "collect"] + [a for a in sys.argv[2:] if a != "--background"]
-        logf = open(os.path.join(args.dir, "collect.log"), "w")
+        logf = safeio.open_write(os.path.join(args.dir, "collect.log"))
         subprocess.Popen(argv, stdout=logf, stderr=logf, start_new_session=True)
         _status_writer(args.dir)({"phase": "starting", "done": 0, "total": 0, "failed": 0})
         print(f"Collecting in the background. Check progress with: rewind.py status --dir {args.dir}")
@@ -139,9 +139,9 @@ def cmd_narrative_template(args):
     index = read_json(os.path.join(args.dir, "digest", "index.json"))
     if not index:
         raise SystemExit("No digest yet: run `aggregate` first.")
-    with open(narrative.template_path(args.dir), "w", encoding="utf-8") as f:  # keep the intended key order
-        json.dump(narrative.template(stats, index), f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    ensure_private_dir(args.dir)
+    # keep the intended key order (no sort_keys)
+    safeio.write_text(narrative.template_path(args.dir), json.dumps(narrative.template(stats, index), indent=2, ensure_ascii=False) + "\n")
     print(f"Wrote {narrative.template_path(args.dir)}: fill in the blanks and save it as narrative.json, "
           "then run `narrative-check`.")
     return 0
@@ -161,39 +161,44 @@ def cmd_render(args):
                 for e in errors[:15]:
                     print(f"error: {e}")
                 raise SystemExit("narrative.json is invalid (see above). Fix it, or render with --no-narrative.")
+    ensure_private_dir(args.dir)
     out = os.path.join(args.dir, "report")
-    os.makedirs(out, exist_ok=True)
+    safeio.makedirs(out)
     formats = set(_csv(args.format))
     written = []
     html = html_mod.build(stats, narr)
     html_path = os.path.join(out, "report.html")
     if formats & {"html", "pdf"}:
-        with open(html_path, "w", encoding="utf-8") as f:
-            f.write(html)
+        safeio.write_text(html_path, html)
         if "html" in formats:
             written.append(html_path)
     if "md" in formats:
         p = os.path.join(out, "report.md")
-        with open(p, "w", encoding="utf-8") as f:
-            f.write(md_mod.build(stats, narr))
+        safeio.write_text(p, md_mod.build(stats, narr))
         written.append(p)
     if "pdf" in formats:
         ok, msg = pdf_mod.to_pdf(html_path, os.path.join(out, "report.pdf"))
         (written.append(msg) if ok else log(f"PDF skipped: {msg}"))
         if "html" not in formats and not args.keep_html:
-            os.remove(html_path)
+            safeio.remove(html_path)
     print("Wrote:\n" + "\n".join(f"  {w}" for w in written))
     print("narrative: " + ("included" if narr else "not included (statistics and charts only)"))
     return 0
 
 
+def cmd_clean(args):
+    ok, msg = safeio.clean(args.dir, args.yes)
+    print(msg)
+    return 0 if ok else 1
+
+
 def cmd_compare(args):
     md, stem = compare_mod.build(_load_stats(args.dir), args.a, args.b)
+    ensure_private_dir(args.dir)
     out = os.path.join(args.dir, "report")
-    os.makedirs(out, exist_ok=True)
+    safeio.makedirs(out)
     path = os.path.join(out, stem + ".md")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(md)
+    safeio.write_text(path, md)
     print(md)
     print(f"Wrote {path}")
     return 0
@@ -282,6 +287,10 @@ def build_parser():
     sp.add_argument("--a", required=True, help="first period: YYYY or YYYY..YYYY")
     sp.add_argument("--b", required=True, help="second period: YYYY or YYYY..YYYY")
     sp.set_defaults(fn=cmd_compare)
+    sp = sub.add_parser("clean", help="delete the data directory (only if git-rewind created it; needs --yes)")
+    common(sp)
+    sp.add_argument("--yes", action="store_true", help="really delete it")
+    sp.set_defaults(fn=cmd_clean)
     sp = sub.add_parser("all", help="doctor, collect, aggregate, render (statistics only, no narrative)")
     common(sp); window(sp)
     sp.add_argument("--force", action="store_true")

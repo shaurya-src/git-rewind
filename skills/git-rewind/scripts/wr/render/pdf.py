@@ -8,6 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .. import safeio
+
 _MAC = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",
         "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
@@ -38,6 +40,10 @@ def to_pdf(html_path, pdf_path):
     if not browser:
         return False, "No Chrome/Chromium/Edge found. Open report.html in a browser and print to PDF (A4, margins default), or set GIT_REWIND_BROWSER."
     html_path, pdf_path = Path(html_path).resolve(), Path(pdf_path).resolve()
+    try:
+        safeio.confine(str(pdf_path))
+    except safeio.PathError as e:
+        return False, str(e)
     with tempfile.TemporaryDirectory() as profile:  # throwaway profile: never touches the user's browser data
         cmd = [browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={profile}",
                "--no-first-run", f"--print-to-pdf={pdf_path}", html_path.as_uri()]
