@@ -300,6 +300,7 @@ def build_parser():
 
 
 def main(argv=None):
+    os.umask(0o077)  # everything we create is private to this user, whatever the shell's umask says
     args = build_parser().parse_args(argv)
     try:
         return args.fn(args)

@@ -80,6 +80,11 @@ def write_text(path, text):
     os.replace(confine(tmp), ab)
 
 
+def restrict(path):
+    """Make a file we did not create ourselves (the browser's PDF) owner-only."""
+    os.chmod(confine(path), 0o600)
+
+
 def remove(path):
     os.remove(confine(path))
 
