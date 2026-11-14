@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, sample
+from . import cli_highlights, highlights as highlights_mod, aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, sample
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -165,7 +165,9 @@ def cmd_render(args):
     os.makedirs(out, exist_ok=True)
     formats = set(_csv(args.format))
     written = []
-    html = html_mod.build(stats, narr)
+    hl = highlights_mod.load_final(args.dir)
+    hl = highlights_mod.git_only(hl) if args.no_narrative else hl
+    html = html_mod.build(stats, narr, hl)
     html_path = os.path.join(out, "report.html")
     if formats & {"html", "pdf"}:
         with open(html_path, "w", encoding="utf-8") as f:
@@ -175,7 +177,7 @@ def cmd_render(args):
     if "md" in formats:
         p = os.path.join(out, "report.md")
         with open(p, "w", encoding="utf-8") as f:
-            f.write(md_mod.build(stats, narr))
+            f.write(md_mod.build(stats, narr, hl))
         written.append(p)
     if "pdf" in formats:
         ok, msg = pdf_mod.to_pdf(html_path, os.path.join(out, "report.pdf"))
@@ -218,6 +220,10 @@ def cmd_demo(args):
     sample.generate(d)
     aggregate.write_all(d)
     write_json(narrative.path(d), sample.sample_narrative())
+    highlights_mod.run_detect(d)
+    confirmed = highlights_mod.confirm(d, accept_all=True, top=3)
+    write_json(os.path.join(d, "highlights", "described.json"), sample.sample_highlight_descriptions(confirmed))
+    highlights_mod.build(d)
     args.dir, args.no_narrative, args.keep_html = d, False, False
     print("Synthetic demo data (a fictional developer; nothing from any real account).")
     return cmd_render(args)
@@ -287,6 +293,7 @@ def build_parser():
     sp.add_argument("--force", action="store_true")
     sp.add_argument("--format", default="html,md,pdf")
     sp.set_defaults(fn=cmd_all)
+    cli_highlights.register(sub)
     return p
 
 
