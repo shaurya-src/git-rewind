@@ -9,6 +9,7 @@ from . import charts as C
 from .charts import fmt
 
 _CSS = open(os.path.join(os.path.dirname(__file__), "style.css"), encoding="utf-8").read()
+CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:"  # nothing external, no scripts, ever
 _WORDS = {1: "A year", 2: "Two years", 3: "Three years", 4: "Four years", 5: "Five years", 6: "Six years"}
 
 
@@ -118,7 +119,7 @@ def build(stats, narr=None):
     days_in_window = (until - since).days + 1
     H = []
     a = H.append
-    a(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Work report — {esc(meta["login"])}</title>'
+    a(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{CSP}"><title>Work report — {esc(meta["login"])}</title>'
       f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{_CSS}</style></head><body>')
 
     note = "Private repositories are anonymised in this report." if meta["redacted"] else (
