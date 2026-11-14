@@ -8,12 +8,12 @@ A fictional five-year arc: from mobile app work to full-stack ownership of a sto
 
 | Year | Commits | Lines +/− | PRs authored | PRs merged | PRs reviewed | Issues | Active days |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| 2022 | 981 | +57,347 / −24,028 | 128 | 117 | 4 | 1 | 279 |
-| 2023 | 1,122 | +67,400 / −27,106 | 189 | 166 | 24 | 0 | 298 |
-| 2024 | 1,287 | +77,736 / −33,366 | 207 | 180 | 52 | 0 | 309 |
-| 2025 | 1,152 | +110,606 / −28,890 | 196 | 158 | 88 | 0 | 312 |
+| 2022 | 981 | +57,347 / −24,028 | 131 | 120 | 4 | 1 | 281 |
+| 2023 | 1,122 | +67,400 / −27,106 | 195 | 172 | 24 | 0 | 298 |
+| 2024 | 1,287 | +77,736 / −33,366 | 214 | 187 | 52 | 0 | 309 |
+| 2025 | 1,152 | +110,606 / −28,890 | 198 | 160 | 88 | 0 | 312 |
 | 2026 | 984 | +52,692 / −21,317 | 148 | 135 | 82 | 0 | 279 |
-| **Total** | **5,526** | +365,781 / −134,707 | **868** | 756 | **250** | 1 | 1477 |
+| **Total** | **5,526** | +365,781 / −134,707 | **886** | 774 | **250** | 1 | 1479 |
 
 ## 2022: Mobile app and first services
 
@@ -23,7 +23,13 @@ The year centred on the mobile client while the storefront web app and its Go AP
 - Started the storefront web app and the Go API behind it. (`example-org/storefront-web`, `example-org/storefront-api`)
 - Worked through Advent of Code and early Rust exercises on the side. (`demo-user/advent-of-code`, `demo-user/learn-rust`)
 
-**981** commits (112 merges) · **128** PRs (117 merged) · **4** reviews · 279 active days · longest streak 13 · of which bot/dependency-bump: 8 PRs, 1 reviews
+**981** commits (112 merges) · **131** PRs (120 merged) · **4** reviews · 281 active days · longest streak 13 · of which bot/dependency-bump: 8 PRs, 1 reviews
+
+Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
+
+- **Add regional labels** (Feature, 2022-08 → 2022-09): Changes to mobile-app over 2022-08. _2 PRs · 1 repo · 25 files · 875 lines_
+- **Improve custom addresses performance** (Feature, 2022-11 → 2023-01): Changes to mobile-app over 2022-11. _2 PRs · 1 repo · 20 files · 786 lines_
+- **learn-rust** (New project, 2022-09 → 2023-03): Changes to learn-rust over 2022-09. _1 repo · 3,110 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
@@ -33,22 +39,22 @@ The year centred on the mobile client while the storefront web app and its Go AP
 | `demo-user/learn-rust` | 36 | +1,496 / −536 | 0 | 0 | Rust exercises. |
 | `demo-user/dotfiles` | 31 | +2,128 / −804 | 1 | 0 | Personal dev environment setup. |
 | `demo-user/old-prototype` | 10 | +390 / −197 | 0 | 0 | Abandoned prototype. |
-| `demo-user/advent-of-code` | 6 | +218 / −80 | 0 | 0 | Puzzle solutions. |
+| `demo-user/advent-of-code` | 6 | +218 / −80 | 3 | 0 | Puzzle solutions. |
 
 Notable pull requests:
 
-- 2022-01-10 `example-org/mobile-app` #2 Support onboarding screens on mobile
-- 2022-01-13 `example-org/mobile-app` #3 Improve onboarding screens performance
-- 2022-04-18 `example-org/storefront-web` #6 analytics events: handle edge cases
-- 2022-04-19 `example-org/mobile-app` #13 Improve push notifications performance
-- 2022-06-14 `example-org/storefront-api` #3 Improve webhook retries performance
-- 2022-06-15 `example-org/mobile-app` #21 Support push notifications on mobile
-- 2022-07-08 `example-org/mobile-app` #28 onboarding screens: handle edge cases
-- 2022-08-11 `example-org/storefront-web` #27 Support analytics events on mobile
-- 2022-10-07 `example-org/storefront-api` #15 Improve request logging performance
-- 2022-11-04 `example-org/storefront-api` #16 request logging: handle edge cases
-- 2022-11-04 `example-org/storefront-web` #42 Improve analytics events performance
-- 2022-11-09 `example-org/storefront-api` #17 Improve inventory sync performance
+- 2022-02-01 `example-org/mobile-app` #6 Improve expired exports performance
+- 2022-04-19 `example-org/mobile-app` #13 Improve scheduled receipts performance
+- 2022-05-18 `example-org/mobile-app` #20 Support scheduled webhooks on mobile
+- 2022-05-27 `example-org/mobile-app` #19 Improve custom invoices performance
+- 2022-07-18 `example-org/storefront-api` #6 Improve recurring reports performance
+- 2022-08-02 `demo-user/dotfiles` #1 featured reviews: handle edge cases
+- 2022-08-08 `example-org/mobile-app` #31 Improve priority reminders performance
+- 2022-08-10 `example-org/storefront-web` #30 Improve regional sessions performance
+- 2022-09-27 `example-org/mobile-app` #36 regional reminders: handle edge cases
+- 2022-10-24 `example-org/storefront-api` #14 Improve scheduled alerts performance
+- 2022-11-28 `example-org/mobile-app` #41 Improve custom addresses performance
+- 2022-12-24 `example-org/storefront-web` #50 Improve scheduled sessions performance
 
 Most reviews: `example-org/storefront-web` (2), `example-org/mobile-app` (1), `example-org/storefront-api` (1)
 
@@ -60,13 +66,19 @@ Work widened from features to the plumbing around them: payments, deployment and
 - Launched the payments service with refunds and idempotency keys. (`example-org/payments-service`)
 - Introduced infrastructure as code for staging and alerting. (`example-org/infra-config`)
 
-**1,122** commits (98 merges) · **189** PRs (166 merged) · **24** reviews · 298 active days · longest streak 24 · of which bot/dependency-bump: 12 PRs, 4 reviews
+**1,122** commits (98 merges) · **195** PRs (172 merged) · **24** reviews · 298 active days · longest streak 24 · of which bot/dependency-bump: 12 PRs, 4 reviews
+
+Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
+
+- **Redesigned checkout** (Feature, 2023-03 → 2023-04): Reworked the checkout flow across the web app and API: form, address validation, order endpoint and payment step. _4 PRs · 2 repos · 102 files · 2,430 lines · in 2 releases_
+- **Add pending quotas** (Feature, 2023-03 → 2023-04): Changes to infra-config, payments-service over 2023-03. _2 PRs · 2 repos · 12 files · 612 lines_
+- **Support priority limits on mobile** (Feature, 2023-03 → 2023-04): Changes to mobile-app over 2023-03. _2 PRs · 1 repo · 15 files · 788 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
 | `example-org/mobile-app` | 486 | +29,910 / −10,734 | 48 | 2 | Flutter mobile client for the storefront. |
-| `example-org/storefront-api` | 235 | +15,611 / −7,064 | 40 | 7 | Go REST API for orders, inventory and pricing. |
-| `example-org/storefront-web` | 196 | +9,694 / −4,100 | 68 | 9 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/storefront-api` | 235 | +15,611 / −7,064 | 41 | 7 | Go REST API for orders, inventory and pricing. |
+| `example-org/storefront-web` | 196 | +9,694 / −4,100 | 73 | 9 | Customer-facing web storefront: catalog, cart and checkout. |
 | `example-org/payments-service` | 111 | +6,961 / −3,048 | 22 | 3 | Payment provider integration. |
 | `example-org/infra-config` | 38 | +2,417 / −1,040 | 9 | 3 | Infrastructure as code. |
 | `demo-user/dotfiles` | 36 | +2,036 / −813 | 2 | 0 | Personal dev environment setup. |
@@ -74,18 +86,18 @@ Work widened from features to the plumbing around them: payments, deployment and
 
 Notable pull requests:
 
-- 2023-01-27 `example-org/storefront-web` #53 analytics events: handle edge cases
-- 2023-02-01 `example-org/storefront-api` #26 Improve request logging performance
-- 2023-03-01 `example-org/mobile-app` #59 Support onboarding screens on mobile
-- 2023-04-20 `example-org/payments-service` #5 Improve idempotency keys performance
-- 2023-04-21 `example-org/payments-service` #6 provider timeouts: handle edge cases
-- 2023-04-24 `example-org/mobile-app` #64 Support push notifications on mobile
-- 2023-07-24 `example-org/payments-service` #12 Improve settlement report performance
-- 2023-07-27 `example-org/infra-config` #4 Improve alert thresholds performance
-- 2023-09-04 `example-org/infra-config` #6 staging environment: handle edge cases
-- 2023-09-13 `example-org/mobile-app` #81 Improve push notifications performance
-- 2023-10-09 `example-org/storefront-api` #50 Improve webhook retries performance
-- 2023-10-18 `example-org/payments-service` #18 idempotency keys: handle edge cases
+- 2023-02-06 `example-org/storefront-web` #56 recurring filters: handle edge cases
+- 2023-02-19 `example-org/storefront-api` #27 featured webhooks: handle edge cases
+- 2023-03-28 `example-org/storefront-web` #63 Improve recurring bundles performance
+- 2023-04-20 `example-org/payments-service` #5 Improve recurring digests performance
+- 2023-05-03 `example-org/storefront-api` #35 recurring templates: handle edge cases
+- 2023-07-24 `example-org/payments-service` #12 Improve custom reminders performance
+- 2023-08-15 `example-org/payments-service` #13 recurring coupons: handle edge cases
+- 2023-09-04 `example-org/infra-config` #6 priority sessions: handle edge cases
+- 2023-09-13 `example-org/mobile-app` #81 Improve priority reviews performance
+- 2023-10-16 `example-org/mobile-app` #88 Improve priority filters performance
+- 2023-11-09 `example-org/mobile-app` #91 Improve featured reviews performance
+- 2023-12-13 `example-org/payments-service` #21 recurring reviews: handle edge cases
 
 Most reviews: `example-org/storefront-web` (9), `example-org/storefront-api` (7), `example-org/infra-config` (3), `example-org/payments-service` (3), `example-org/mobile-app` (2)
 
@@ -97,14 +109,20 @@ A component library unified the web and mobile look; a side project explored loc
 - Created the shared design system with accessible components and tokens. (`example-org/design-system`)
 - Shipped a personal budgeting app in Svelte. (`demo-user/budget-tracker`)
 
-**1,287** commits (118 merges) · **207** PRs (180 merged) · **52** reviews · 309 active days · longest streak 24 · of which bot/dependency-bump: 18 PRs, 4 reviews
+**1,287** commits (118 merges) · **214** PRs (187 merged) · **52** reviews · 309 active days · longest streak 24 · of which bot/dependency-bump: 18 PRs, 4 reviews
+
+Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
+
+- **Refund flow** (Feature, 2024-05 → 2024-06): Added customer refunds end to end: request flow, API endpoints, a status screen and idempotent payment calls. _4 PRs · 3 repos · 67 files · 2,250 lines_
+- **Add linked reminders** (Feature, 2024-12 → 2025-03): Changes to cli-toolbox, design-system over 2024-12. _3 PRs · 3 repos · 34 files · 1,548 lines_
+- **Add expired webhooks** (Feature, 2024-01 → 2024-04): Changes to infra-config, payments-service over 2024-01. _3 PRs · 3 repos · 21 files · 1,284 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
-| `example-org/storefront-api` | 279 | +16,191 / −7,070 | 43 | 9 | Go REST API for orders, inventory and pricing. |
-| `example-org/mobile-app` | 258 | +13,986 / −5,952 | 24 | 2 | Flutter mobile client for the storefront. |
+| `example-org/storefront-api` | 279 | +16,191 / −7,070 | 47 | 9 | Go REST API for orders, inventory and pricing. |
+| `example-org/mobile-app` | 258 | +13,986 / −5,952 | 25 | 2 | Flutter mobile client for the storefront. |
 | `example-org/storefront-web` | 247 | +15,553 / −6,264 | 67 | 16 | Customer-facing web storefront: catalog, cart and checkout. |
-| `example-org/payments-service` | 161 | +10,834 / −4,673 | 24 | 6 | Payment provider integration. |
+| `example-org/payments-service` | 161 | +10,834 / −4,673 | 26 | 6 | Payment provider integration. |
 | `example-org/design-system` | 156 | +9,796 / −4,676 | 31 | 5 | Shared accessible UI component library. |
 | `demo-user/budget-tracker` | 89 | +5,304 / −2,014 | 6 | 0 | Small budgeting web app. |
 | `example-org/infra-config` | 58 | +3,620 / −1,775 | 12 | 14 | Infrastructure as code. |
@@ -112,18 +130,18 @@ A component library unified the web and mobile look; a side project explored loc
 
 Notable pull requests:
 
-- 2024-01-10 `example-org/mobile-app` #100 onboarding screens: handle edge cases
-- 2024-02-26 `example-org/mobile-app` #102 Support onboarding screens on mobile
-- 2024-03-18 `example-org/mobile-app` #106 Improve push notifications performance
-- 2024-05-08 `example-org/mobile-app` #115 Improve onboarding screens performance
-- 2024-05-08 `example-org/storefront-api` #72 orders endpoint: handle edge cases
-- 2024-07-25 `example-org/infra-config` #16 Improve staging environment performance
-- 2024-07-26 `example-org/payments-service` #35 Improve settlement report performance
-- 2024-09-27 `example-org/infra-config` #18 Support queue autoscaling on mobile
-- 2024-10-09 `example-org/infra-config` #19 secrets rotation: handle edge cases
-- 2024-10-14 `example-org/payments-service` #42 Support settlement report on mobile
-- 2024-11-27 `example-org/payments-service` #43 Support provider timeouts on mobile
-- 2024-12-09 `example-org/infra-config` #21 Support alert thresholds on mobile
+- 2024-01-08 `example-org/storefront-web` #111 Improve partial channels performance
+- 2024-02-15 `example-org/storefront-api` #62 Improve pending digests performance
+- 2024-03-13 `example-org/storefront-api` #66 archived banners: handle edge cases
+- 2024-03-21 `example-org/storefront-api` #64 Improve recurring exports performance
+- 2024-03-22 `example-org/design-system` #2 Improve recurring limits performance
+- 2024-04-12 `example-org/storefront-web` #130 Improve priority reports performance
+- 2024-06-12 `example-org/storefront-web` #140 Improve featured reports performance
+- 2024-07-10 `demo-user/budget-tracker` #2 Improve scheduled grids performance
+- 2024-08-22 `example-org/storefront-api` #81 Support archived templates on mobile
+- 2024-09-16 `example-org/storefront-api` #84 Improve shared addresses performance
+- 2024-10-09 `example-org/infra-config` #19 recurring labels: handle edge cases
+- 2024-12-16 `example-org/storefront-web` #166 Improve priority channels performance
 
 Most reviews: `example-org/storefront-web` (16), `example-org/infra-config` (14), `example-org/storefront-api` (9), `example-org/payments-service` (6), `example-org/design-system` (5)
 
@@ -135,11 +153,17 @@ Attention moved toward data reliability and small developer tools.
 - Stood up nightly analytics jobs with schema checks and alerts. (`example-org/data-pipeline`)
 - Published small Go command-line utilities. (`demo-user/cli-toolbox`)
 
-**1,152** commits (133 merges) · **196** PRs (158 merged) · **88** reviews · 312 active days · longest streak 33 · of which bot/dependency-bump: 14 PRs, 10 reviews
+**1,152** commits (133 merges) · **198** PRs (160 merged) · **88** reviews · 312 active days · longest streak 33 · of which bot/dependency-bump: 14 PRs, 10 reviews
+
+Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
+
+- **Framework migration** (Migration, 2025-02): Moved the web app to the next major version of its framework in one large change. _1 PR · 1 repo · 140 files · 6,500 lines_
+- **Support archived rules on mobile** (Feature, 2025-09 → 2025-10): Changes to cli-toolbox, storefront-api over 2025-09. _2 PRs · 2 repos · 14 files · 1,217 lines_
+- **Improve partial logs performance** (Feature, 2025-10 → 2025-12): Changes to dotfiles, data-pipeline over 2025-10. _2 PRs · 2 repos · 15 files · 851 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
-| `example-org/storefront-web` | 313 | +16,491 / −6,391 | 64 | 19 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/storefront-web` | 313 | +16,491 / −6,391 | 66 | 19 | Customer-facing web storefront: catalog, cart and checkout. |
 | `example-org/storefront-api` | 180 | +10,155 / −4,088 | 31 | 13 | Go REST API for orders, inventory and pricing. |
 | `example-org/data-pipeline` | 178 | +11,348 / −4,840 | 27 | 12 | Nightly analytics jobs. |
 | `example-org/design-system` | 170 | +12,803 / −5,695 | 29 | 18 | Shared accessible UI component library. |
@@ -151,18 +175,18 @@ Attention moved toward data reliability and small developer tools.
 
 Notable pull requests:
 
-- 2025-01-12 `example-org/storefront-web` #172 Improve analytics events performance
-- 2025-01-15 `example-org/infra-config` #22 staging environment: handle edge cases
-- 2025-01-24 `example-org/storefront-api` #96 Improve orders endpoint performance
-- 2025-02-10 `example-org/payments-service` #50 Improve idempotency keys performance
-- 2025-05-12 `example-org/design-system` #36 Improve button variants performance
-- 2025-05-12 `example-org/payments-service` #56 provider timeouts: handle edge cases
-- 2025-05-13 `example-org/infra-config` #26 Improve queue autoscaling performance
-- 2025-05-27 `example-org/data-pipeline` #10 partition pruning: handle edge cases
-- 2025-08-11 `example-org/design-system` #44 Improve modal focus trap performance
-- 2025-09-10 `example-org/payments-service` #63 Improve settlement report performance
-- 2025-10-17 `example-org/data-pipeline` #20 Improve partition pruning performance
-- 2025-12-03 `example-org/payments-service` #69 Support settlement report on mobile
+- 2025-01-15 `example-org/infra-config` #22 default channels: handle edge cases
+- 2025-02-10 `example-org/payments-service` #50 Improve featured uploads performance
+- 2025-05-04 `example-org/storefront-api` #108 scheduled digests: handle edge cases
+- 2025-05-12 `example-org/design-system` #36 Improve priority channels performance
+- 2025-06-18 `example-org/infra-config` #27 Improve featured addresses performance
+- 2025-08-08 `example-org/storefront-api` #117 Improve regional receipts performance
+- 2025-09-08 `example-org/storefront-web` #211 Improve recurring reviews performance
+- 2025-09-10 `example-org/payments-service` #63 Improve priority orders performance
+- 2025-10-28 `example-org/payments-service` #66 featured banners: handle edge cases
+- 2025-11-11 `example-org/storefront-web` #225 recurring bundles: handle edge cases
+- 2025-12-03 `example-org/payments-service` #69 Support archived reminders on mobile
+- 2025-12-24 `example-org/storefront-web` #227 regional channels: handle edge cases
 
 Most reviews: `example-org/storefront-web` (19), `example-org/design-system` (18), `example-org/infra-config` (16), `example-org/storefront-api` (13), `example-org/data-pipeline` (12)
 
@@ -176,6 +200,12 @@ The storefront became the main focus again, supported by the design system and d
 
 **984** commits (97 merges) · **148** PRs (135 merged) · **82** reviews · 279 active days · longest streak 27 · of which bot/dependency-bump: 11 PRs, 6 reviews
 
+Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
+
+- **shared coupons: handle edge cases** (Feature, 2026-01): Changes to infra-config, payments-service over 2026-01. _2 PRs · 2 repos · 24 files · 874 lines_
+- **Add custom labels** (Feature, 2026-06 → 2026-08): Changes to data-pipeline, infra-config over 2026-06. _2 PRs · 2 repos · 13 files · 335 lines_
+- **shared reminders: handle edge cases** (Feature, 2026-10 → 2026-11): Changes to design-system over 2026-10. _2 PRs · 1 repo · 26 files · 780 lines_
+
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
 | `example-org/storefront-web` | 427 | +24,755 / −10,485 | 56 | 17 | Customer-facing web storefront: catalog, cart and checkout. |
@@ -188,18 +218,18 @@ The storefront became the main focus again, supported by the design system and d
 
 Notable pull requests:
 
-- 2026-01-12 `example-org/design-system` #55 Support modal focus trap on mobile
-- 2026-01-13 `example-org/data-pipeline` #25 partition pruning: handle edge cases
-- 2026-02-06 `example-org/payments-service` #73 Improve provider timeouts performance
-- 2026-02-10 `example-org/data-pipeline` #28 Improve failure alerts performance
-- 2026-03-17 `example-org/payments-service` #75 idempotency keys: handle edge cases
-- 2026-04-07 `example-org/storefront-web` #248 Improve analytics events performance
-- 2026-05-28 `example-org/payments-service` #80 Improve idempotency keys performance
-- 2026-07-18 `example-org/data-pipeline` #38 Improve backfill script performance
-- 2026-09-03 `example-org/design-system` #74 Improve button variants performance
-- 2026-09-07 `example-org/design-system` #75 modal focus trap: handle edge cases
-- 2026-09-19 `example-org/infra-config` #42 secrets rotation: handle edge cases
-- 2026-10-10 `example-org/infra-config` #43 queue autoscaling: handle edge cases
+- 2026-02-10 `example-org/data-pipeline` #28 Improve scheduled quotas performance
+- 2026-02-18 `example-org/storefront-web` #238 Improve featured channels performance
+- 2026-02-20 `demo-user/dotfiles` #5 Support scheduled reviews on mobile
+- 2026-03-13 `example-org/data-pipeline` #30 archived digests: handle edge cases
+- 2026-04-23 `example-org/design-system` #62 Improve scheduled channels performance
+- 2026-05-28 `example-org/payments-service` #80 Improve partial channels performance
+- 2026-06-02 `example-org/data-pipeline` #36 Improve scheduled rules performance
+- 2026-07-01 `example-org/data-pipeline` #37 Improve hidden addresses performance
+- 2026-07-18 `example-org/data-pipeline` #38 Improve archived coupons performance
+- 2026-10-13 `example-org/design-system` #77 recurring reminders: handle edge cases
+- 2026-10-23 `example-org/storefront-web` #278 Improve priority channels performance
+- 2026-11-06 `demo-user/dotfiles` #8 Support scheduled receipts on mobile
 
 Most reviews: `example-org/data-pipeline` (22), `example-org/storefront-web` (17), `example-org/infra-config` (16), `example-org/design-system` (15), `example-org/payments-service` (12)
 
