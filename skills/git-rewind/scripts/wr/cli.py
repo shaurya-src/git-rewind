@@ -88,11 +88,12 @@ def cmd_status(args):
 
 
 def cmd_aggregate(args):
-    stats, privacy = aggregate.write_all(args.dir, redact=args.redact)
+    stats, privacy = aggregate.write_all(args.dir, redact=args.redact, level=args.level, public_only=args.public_only)
     t = stats["totals"]
     print(f"stats.json written: {t['commits']:,} commits, {t['prs_opened']:,} PRs, {t['reviews']:,} reviews, "
           f"{t['repos_committed']} repos, years {stats['year_list'][0]}-{stats['year_list'][-1]}")
-    print(f"digest/ written (redacted={privacy['redacted']}). Run `privacy` before reading it with an agent.")
+    print(f"digest/ written (level {privacy['level']}, redacted={privacy['redacted']}, public_only={privacy['public_only']}). "
+          "Run `privacy` before reading it with an agent.")
     notice = aggregate.schema_notice(stats["meta"]["raw_schema"])
     if notice:
         print(f"note: {notice}")
@@ -211,7 +212,7 @@ def cmd_all(args):
         return 1
     args.plan = args.background = False
     cmd_collect(args)
-    args.redact = False
+    args.redact, args.level = False, 2
     cmd_aggregate(args)
     args.no_narrative = True
     args.keep_html = False
@@ -264,6 +265,9 @@ def build_parser():
     sp = sub.add_parser("aggregate", help="compute stats.json and the agent digest")
     common(sp)
     sp.add_argument("--redact", action="store_true", help="alias private repos and drop their free text")
+    sp.add_argument("--public-only", action="store_true", help="leave private repositories out of stats and digest (no re-collect needed)")
+    sp.add_argument("--level", type=int, default=2,
+                    help="data level: 0 aggregates only, 1 adds repo names and dates, 2 adds scrubbed free text (default); 3 is reserved")
     sp.set_defaults(fn=cmd_aggregate)
     sp = sub.add_parser("privacy", help="summarise what the digest exposes to an agent")
     common(sp)
