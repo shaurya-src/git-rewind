@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, safeio, sample
+from . import aggregate, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi, narrative, safeio, sample
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -104,7 +104,19 @@ def cmd_privacy(args):
     p = read_json(os.path.join(args.dir, "digest", "privacy.json"))
     if not p:
         raise SystemExit("No digest yet: run `aggregate` first.")
-    print(json.dumps(p, indent=1))
+    print(json.dumps(p, indent=1) if args.json else consent_mod.card(p))
+    return 0
+
+
+def cmd_consent(args):
+    if not args.accept:
+        print(consent_mod.describe(args.dir))
+        print("To record a choice: consent --accept --level N --choice continue|redact|public-only|stats-only")
+        return 0 if consent_mod.problem(args.dir) is None else 1
+    if args.level is None:
+        raise SystemExit("error: --level is required with --accept (use the level `privacy` reports).")
+    rec = consent_mod.accept(args.dir, args.level, args.choice)
+    print(f"Consent recorded: level {rec['level']}, choice {rec['choice']}, digest {rec['digest_sha256'][:12]}.")
     return 0
 
 
@@ -116,6 +128,7 @@ def _load_stats(data_dir):
 
 
 def cmd_narrative_check(args):
+    consent_mod.require(args.dir)
     stats = _load_stats(args.dir)
     try:
         narr = narrative.load(args.dir)
@@ -136,6 +149,7 @@ def cmd_narrative_check(args):
 
 
 def cmd_narrative_template(args):
+    consent_mod.require(args.dir)
     stats = _load_stats(args.dir)
     index = read_json(os.path.join(args.dir, "digest", "index.json"))
     if not index:
@@ -157,6 +171,7 @@ def cmd_render(args):
         except narrative.NarrativeFormatError as e:
             raise SystemExit(f"error: {e} Or render with --no-narrative.")
         if narr is not None:
+            consent_mod.require(args.dir)
             errors, _ = narrative.validate(narr, stats, read_json(os.path.join(args.dir, "digest", "index.json")))
             if errors:
                 for e in errors[:15]:
@@ -224,6 +239,7 @@ def cmd_demo(args):
     sample.generate(d)
     aggregate.write_all(d)
     write_json(narrative.path(d), sample.sample_narrative())
+    consent_mod.accept(d, 2, "continue", synthetic=True)
     args.dir, args.no_narrative, args.keep_html = d, False, False
     print("Synthetic demo data (a fictional developer; nothing from any real account).")
     return cmd_render(args)
@@ -269,9 +285,16 @@ def build_parser():
     sp.add_argument("--level", type=int, default=2,
                     help="data level: 0 aggregates only, 1 adds repo names and dates, 2 adds scrubbed free text (default); 3 is reserved")
     sp.set_defaults(fn=cmd_aggregate)
-    sp = sub.add_parser("privacy", help="summarise what the digest exposes to an agent")
+    sp = sub.add_parser("privacy", help="show the Data Flow Card: what the digest exposes to an agent")
     common(sp)
+    sp.add_argument("--json", action="store_true", help="print the raw summary instead of the card")
     sp.set_defaults(fn=cmd_privacy)
+    sp = sub.add_parser("consent", help="record the user's privacy choice for the current digest (needed before any narrative step)")
+    common(sp)
+    sp.add_argument("--accept", action="store_true", help="record the choice (without it: show the current state)")
+    sp.add_argument("--level", type=int, help="data level the digest was written at")
+    sp.add_argument("--choice", choices=consent_mod.CHOICES, default="continue")
+    sp.set_defaults(fn=cmd_consent)
     sp = sub.add_parser("narrative-check", help="validate narrative.json")
     common(sp)
     sp.set_defaults(fn=cmd_narrative_check)
