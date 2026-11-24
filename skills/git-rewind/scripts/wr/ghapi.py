@@ -19,7 +19,31 @@ _RETRY_HINTS = ("rate limit", "secondary rate", "abuse", "502", "503", "504", "t
 
 
 class GhError(RuntimeError):
-    pass
+    """`str(e)` is safe to print and log (no repository names or text); `e.detail` keeps GitHub's wording for the local manifest."""
+
+    def __init__(self, message, detail=""):
+        super().__init__(message)
+        self.detail = detail or message
+
+
+def describe_failure(text):
+    """A generic one-line reason for a gh failure. GitHub's own messages can contain repo names, so they are not shown."""
+    t = (text or "").lower()
+    code = re.search(r"\bhttp (\d{3})\b", t)
+    suffix = f" (HTTP {code.group(1)})" if code else ""
+    if "rate limit" in t or "abuse" in t:
+        return "GitHub rate limit reached" + suffix + "."
+    if "saml" in t or "sso" in t:
+        return "Access is blocked by SAML SSO for an organisation: authorise your token for it" + suffix + "."
+    if "bad credentials" in t or "gh auth login" in t or "not logged in" in t or "authentication" in t or (code and code.group(1) == "401"):
+        return "gh is not authenticated: run `gh auth login`" + suffix + "."
+    if code and code.group(1) == "403":
+        return "GitHub refused access; the token may lack a scope" + suffix + "."
+    if "not found" in t or "could not resolve" in t or (code and code.group(1) == "404"):
+        return "GitHub could not find something that was requested" + suffix + "."
+    if any(h in t for h in _RETRY_HINTS):
+        return "GitHub did not answer in time or had a temporary problem" + suffix + "."
+    return "gh failed" + suffix + ". Details are kept out of the output; they are in the local manifest if a repository failed."
 
 
 class ReadOnlyViolation(GhError):
@@ -182,9 +206,9 @@ def run(args, stdin=None, retries=4):
             last = (p.stderr or p.stdout or "").strip()
         transient = any(h in last.lower() for h in _RETRY_HINTS)
         if not transient or attempt == retries:
-            raise GhError(last[:500] or "gh failed")
+            raise GhError(describe_failure(last), detail=last[:500] or "gh failed")
         delay = min(60, 2 ** (attempt + 1))
-        log(f"  transient GitHub error, retrying in {delay}s: {last[:80]}")
+        log(f"  transient GitHub error, retrying in {delay}s")
         time.sleep(delay)
 
 
@@ -228,5 +252,6 @@ def graphql(query, variables=None):
     out = run(["api", "graphql", "--input", "-"], stdin=body)
     data = json.loads(out)
     if data.get("errors") and not data.get("data"):
-        raise GhError("; ".join(e.get("message", "?") for e in data["errors"])[:500])
+        detail = "; ".join(e.get("message", "?") for e in data["errors"])[:500]
+        raise GhError(describe_failure(detail), detail=detail)
     return data
