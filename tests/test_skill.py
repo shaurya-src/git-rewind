@@ -34,6 +34,27 @@ class SkillTests(unittest.TestCase):
         self.assertIn("Privacy gate", text)
         self.assertIn("Do not read or print anything", text)
 
+    def test_consent_is_recorded_before_any_model_read(self):
+        text, _ = self.frontmatter()
+        gate, narrative_step = text.index("### 5. Privacy gate"), text.index("### 6. Write the narrative")
+        gate_text = text[gate:narrative_step]
+        for needle in ("`privacy`", "consent --accept --level N --choice", "before you read anything in `digest/`",
+                       "Continue", "Redact", "Public only", "Statistics only"):
+            self.assertIn(needle, gate_text)
+        self.assertIn("until the privacy gate (step 5) is confirmed and `consent` has been run", text)
+
+    def test_guardrail_commands_are_documented(self):
+        text, _ = self.frontmatter()
+        for needle in ("--level", "share-check", "clean", "harden --print", "[redacted]", "data_notice"):
+            self.assertIn(needle, text)
+
+    def test_every_cli_command_is_in_the_command_reference(self):
+        from wr import cli
+        reference = self.frontmatter()[0].split("## Command reference")[1]
+        commands = next(a for a in cli.build_parser()._actions if a.dest == "cmd").choices
+        for name in commands:
+            self.assertIn(f"`{name}", reference, name)
+
     def test_skill_is_agent_neutral(self):
         text, _ = self.frontmatter()
         for word in ("Claude", "AskUserQuestion", "question tool", "/plugin", "Codex", "Gemini", "Cursor", "opencode"):
