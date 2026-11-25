@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi, narrative, safeio, sample, share
+from . import aggregate, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi, harden as harden_mod, narrative, safeio, sample, share
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -208,6 +208,13 @@ def cmd_share_check(args):
     return code
 
 
+def cmd_harden(args):
+    if not args.print:
+        raise SystemExit("error: harden only prints settings for you to apply yourself. Run: harden --print [--phase collect|narrate]")
+    print(harden_mod.render(args.phase, args.dir))
+    return 0
+
+
 def cmd_clean(args):
     ok, msg = safeio.clean(args.dir, args.yes)
     print(msg)
@@ -325,6 +332,11 @@ def build_parser():
     common(sp)
     sp.add_argument("--strict", action="store_true", help="exit non-zero on any finding, even for a report not meant to be shared")
     sp.set_defaults(fn=cmd_share_check)
+    sp = sub.add_parser("harden", help="EXPERIMENTAL: print optional settings that enforce privacy rules (writes nothing)")
+    sp.add_argument("--print", action="store_true", help="print the settings and instructions (required; nothing is ever written)")
+    sp.add_argument("--phase", choices=harden_mod.PHASES, help="print only this phase (default: both)")
+    sp.add_argument("--dir", default=DEFAULT_DIR, help="data directory name used in the printed paths")
+    sp.set_defaults(fn=cmd_harden)
     sp = sub.add_parser("clean", help="delete the data directory (only if git-rewind created it; needs --yes)")
     common(sp)
     sp.add_argument("--yes", action="store_true", help="really delete it")
