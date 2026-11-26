@@ -3,11 +3,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moved to 26.04, which has no prebuilt Python 3.9
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.9", "3.12"]
     steps:
@@ -17,5 +19,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Compile
         run: python -m compileall -q skills tests
-      - name: Tests (offline: fake gh and synthetic data)
+      - name: "Tests (offline: fake gh and synthetic data)"
         run: python -m unittest discover -s tests -v

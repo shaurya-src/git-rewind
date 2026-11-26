@@ -4,9 +4,18 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import sys
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
+RAW_SCHEMA_VERSION = 2  # raw/ layout written by `collect`; 1 (no schema_version in the manifest) = git-rewind 0.1.x
+
+_KNOWN_BOTS = {"dependabot", "renovate", "renovate-bot", "github-actions", "snyk-bot", "greenkeeper", "pre-commit-ci",
+               "mergify", "imgbot", "allcontributors", "depfu", "whitesource-bolt-for-github"}
+_BUMP_TITLE = re.compile(
+    r"^(bump\s+\S+.*\s+from\s+\S+\s+to\s+\S+|bump\s+the\s+.+\s+(group|updates?)|bump\s+\S+\s+and\s+\S+$"
+    r"|(chore|build|fix|ci)\((deps|deps-dev|dependencies)\)|update\s+dependency\s|update\s+.+\s+action\s+to\s"
+    r"|lock\s+file\s+maintenance|pin\s+dependencies|configure\s+renovate)", re.I)
 
 
 def log(*parts):
@@ -81,3 +90,14 @@ def ensure_private_dir(path):
     if not os.path.exists(gi):
         with open(gi, "w") as f:
             f.write("# git-rewind data may contain private repo names and commit messages\n*\n")
+
+
+def is_bot_pr(author=None, author_type=None, title=""):
+    """True for PRs opened by a bot account or that look like automated dependency bumps."""
+    login = (author or "").lower()
+    if author_type == "Bot" or login.endswith("[bot]"):
+        return True
+    login = login.replace("[bot]", "")
+    if login.startswith("app/"):
+        login = login[4:]
+    return login in _KNOWN_BOTS or bool(_BUMP_TITLE.match((title or "").strip()))

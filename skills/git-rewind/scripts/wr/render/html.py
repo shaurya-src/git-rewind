@@ -185,7 +185,7 @@ def build(stats, narr=None):
         topr = [(r["name"].split("/")[-1], r["commits"]) for r in yy["repos"] if r["commits"]][:8]
         span = f'{yy["span"][0]} → {yy["span"][1]}' if yy["partial"] else ""
         a(f'''<section class="page year"><div class="yhead"><div class="yy">{y}</div>{theme_html("yt", y)}</div>
-<div class="kpis five">{_kpi(fmt(yy["commits"]), "commits")}{_kpi(yy["prs_opened"], "PRs authored", f'{yy["prs_merged"]} merged')}{_kpi(yy["reviews"], "PRs reviewed")}{_kpi(yy["repos_committed"], "repos committed to")}{_kpi(yy["active_days"], "active days", f'longest streak {yy["streak"]}')}</div>
+<div class="kpis five">{_kpi(fmt(yy["commits"]), "commits")}{_kpi(yy["prs_opened"], "PRs authored", f'{yy["prs_merged"]} merged' + (f' · {yy["bot_prs"]} bot' if yy.get("bot_prs") else ""))}{_kpi(yy["reviews"], "PRs reviewed", f'{yy["bot_reviews"]} bot' if yy.get("bot_reviews") else "")}{_kpi(yy["repos_committed"], "repos committed to")}{_kpi(yy["active_days"], "active days", f'longest streak {yy["streak"]}')}</div>
 <div class="card"><div class="ch"><h3>Daily activity</h3>{C.calendar_legend()}</div>{C.calendar(y, yy["calendar"], level, since, until)}{f'<p class="cap">Partial year: {esc(span)}</p>' if span else ""}</div>
 <div class="two"><div class="card"><h3>Contributions by month</h3>{C.vbars(list("JFMAMJJASOND"), [yy["months"]], [C.CAT[0]], 336, 190, None, False, pad=(34, 12, 22, 6))}</div>
 <div class="card"><h3>Top repositories</h3><p class="cap">Commits in {y}.</p>{C.hbars(topr, 336, C.CAT[0], 21, 150)}</div></div>
@@ -220,6 +220,8 @@ def build(stats, narr=None):
     a(f'<section class="detail"><h2 class="dy" style="font-size:26px">Repository glossary</h2>{gl}</tbody></table></section>')
 
     lim = []
+    if meta.get("review_dates") == "pr_created":
+        lim.append("<b>Older data:</b> this data was collected before review dates were recorded, so reviews are dated by the pull request's creation date and are not part of active days. Run <code>refresh</code> and <code>aggregate</code> to fix this.")
     if meta["public_only"]:
         lim.append("<b>Public repositories only:</b> private work is excluded from every number in this report.")
     if meta["redacted"]:
@@ -235,8 +237,9 @@ def build(stats, narr=None):
 <li><b>Commits:</b> authored by you on each repository's default branch within the period. Merge commits are included, so counts overstate hands-on work somewhat.</li>
 <li><b>Lines +/−:</b> sum of additions and deletions per commit. ⚠ marks repositories dominated by bulk, generated or vendored changes.</li>
 <li><b>PRs authored:</b> pull requests you opened, by creation date; "merged" counts only merged ones.</li>
-<li><b>PRs reviewed:</b> pull requests by others that you reviewed, counted by the PR's creation date.</li>
-<li><b>Contributions and active days:</b> commits + PRs opened + issues opened per day, derived from the data above.</li>
+<li><b>PRs reviewed:</b> pull requests by others that you reviewed, counted once per year by the date of your review (a PR you reviewed in two different years counts in both).</li>
+<li><b>Contributions and active days:</b> commits + PRs opened + issues opened + PRs reviewed per day, derived from the data above.</li>
+<li><b>Bots and dependency bumps:</b> PRs opened by bot accounts or titled like automated dependency updates still count in the totals, but are counted separately and left out of notable pull requests and the narrative.</li>
 <li><b>Tech mix:</b> each repository's GitHub-detected primary language, so it is an approximation.</li>
 <li><b>Not captured:</b> unmerged feature-branch commits, deleted repositories, repositories you can no longer access, and commits made under an email not linked to your account.</li>
 <li><b>Read with care:</b> counts show activity, not impact or quality. They are a poor measure of how well anyone works.</li>''' + "".join(f"<li>{x}</li>" for x in lim) + '''</ul></section>''')

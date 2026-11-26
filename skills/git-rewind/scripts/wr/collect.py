@@ -4,19 +4,21 @@ Layout written under <dir>/raw/:
   manifest.json            run options, per-repo state, failures
   repos.json               metadata for every repo with fetched activity
   commits/<owner>__<repo>.jsonl
-  prs.jsonl  reviews.jsonl  issues.jsonl
+  prs.jsonl  issues.jsonl
+  reviews.jsonl            one row per review event (reviewed_at), see references/data-format.md
 """
 from __future__ import annotations
 
 import datetime as dt
 import fnmatch
+import json
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from . import ghapi
-from .util import (ensure_private_dir, log, parse_date, read_json, safe_name, utcnow_iso,
-                   write_json, write_jsonl, __version__)
+from .util import (RAW_SCHEMA_VERSION, ensure_private_dir, is_bot_pr, log, parse_date, read_json, safe_name,
+                   utcnow_iso, write_json, write_jsonl, __version__)
 
 README_CHARS = 1200
 BODY_CHARS = 600
@@ -43,9 +45,11 @@ query($login:String!,$from:DateTime!,$to:DateTime!){
   commitContributionsByRepository(maxRepositories:100){repository{nameWithOwner isPrivate}}
  }}}"""
 
-PR_FIELDS = """... on PullRequest{number title state merged createdAt closedAt mergedAt additions deletions changedFiles
-  url bodyText repository{nameWithOwner isPrivate}}"""
+PR_BODY = """number title state merged createdAt closedAt mergedAt additions deletions changedFiles
+  url bodyText author{login __typename} repository{nameWithOwner isPrivate}"""
+PR_FIELDS = "... on PullRequest{%s}" % PR_BODY
 ISSUE_FIELDS = """... on Issue{number title state createdAt closedAt url bodyText repository{nameWithOwner isPrivate}}"""
+
 SEARCH_QUERY = """
 query($q:String!,$after:String){search(query:$q,type:ISSUE,first:100,after:$after){
  issueCount pageInfo{hasNextPage endCursor} nodes{%s}}}"""
@@ -213,9 +217,41 @@ def _norm(n, is_pr):
            "state": n["state"].lower(), "created": n["createdAt"], "closed": n.get("closedAt"), "url": n["url"],
            "body": " ".join((n.get("bodyText") or "").split())[:BODY_CHARS]}
     if is_pr:
+        a = n.get("author") or {}
         row.update({"merged": bool(n["merged"]), "merged_at": n.get("mergedAt"), "additions": n["additions"],
-                    "deletions": n["deletions"], "changed_files": n["changedFiles"]})
+                    "deletions": n["deletions"], "changed_files": n["changedFiles"], "author": a.get("login", ""),
+                    "bot": is_bot_pr(a.get("login"), a.get("__typename"), n["title"])})
     return row
+
+
+def fetch_reviews(login, opts):
+    """One row per review you submitted on someone else's PR, with the real review timestamp (`reviewed_at`).
+
+    Searches PRs you reviewed and reads your review events off each PR. The contributions API
+    (`pullRequestReviewContributions`) would be simpler, but it hides contributions to private repositories, which
+    is where most review work happens. Search is by PR creation date, and a PR you reviewed in the window may be
+    older than the window, so the search starts in 2008 (`updated:>=since` keeps the result small).
+    """
+    fields = ("... on PullRequest{%s reviews(first:50,author:%s){nodes{submittedAt state}}}"
+              % (PR_BODY, json.dumps(login)))
+    tmpl = f"reviewed-by:{login} -author:{login} is:pr updated:>={opts.since.isoformat()}"
+    since, until = opts.since.isoformat(), opts.until.isoformat()
+    rows, seen = [], set()
+    for pr in _search_window(tmpl, fields, dt.date(2008, 1, 1), opts.until):
+        if (pr.get("author") or {}).get("login", "").lower() == login.lower() or not allowed(
+                pr["repository"]["nameWithOwner"], pr["repository"]["isPrivate"], login, opts):
+            continue
+        for ev in pr["reviews"]["nodes"]:
+            at = ev.get("submittedAt")
+            if not at or not since <= at[:10] <= until:
+                continue
+            row = _norm(pr, True)
+            row["reviewed_at"], row["review_state"] = at, (ev.get("state") or "").lower()
+            k = (row["repo"], row["number"], at)
+            if k not in seen:
+                seen.add(k)
+                rows.append(row)
+    return rows
 
 
 def collect(data_dir, opts, force=False, status=None):
@@ -281,16 +317,16 @@ def collect(data_dir, opts, force=False, status=None):
     keep = lambda n: allowed(n["repository"]["nameWithOwner"], n["repository"]["isPrivate"], login, opts)
     prs = [_norm(n, True) for n in search_all(f"author:{login} is:pr", PR_FIELDS, opts) if keep(n)]
     push("reviews")
-    reviews = [_norm(n, True) for n in search_all(f"reviewed-by:{login} -author:{login} is:pr", PR_FIELDS, opts) if keep(n)]
+    reviews = fetch_reviews(login, opts)
     push("issues")
     issues = [_norm(n, False) for n in search_all(f"author:{login} is:issue", ISSUE_FIELDS, opts) if keep(n)]
     key = lambda r: (r["created"], r["repo"], r["number"])
     write_jsonl(os.path.join(raw, "prs.jsonl"), sorted(prs, key=key))
-    write_jsonl(os.path.join(raw, "reviews.jsonl"), sorted(reviews, key=key))
+    write_jsonl(os.path.join(raw, "reviews.jsonl"), sorted(reviews, key=lambda r: (r["reviewed_at"], r["repo"], r["number"])))
     write_jsonl(os.path.join(raw, "issues.jsonl"), sorted(issues, key=key))
 
     write_json(os.path.join(raw, "manifest.json"), {
-        "tool_version": __version__, "login": login, "collected_at": utcnow_iso(), "options": opts.to_json(),
+        "schema_version": RAW_SCHEMA_VERSION, "tool_version": __version__, "login": login, "collected_at": utcnow_iso(), "options": opts.to_json(),
         "repos": state, "failures": failures,
         "counts": {"repos": len(metas), "prs": len(prs), "reviews": len(reviews), "issues": len(issues)}})
     push("done")

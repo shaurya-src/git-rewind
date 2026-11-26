@@ -34,7 +34,8 @@ def build(stats, narr=None):
             out += [n.get("narrative", ""), ""] if n.get("narrative") else []
             out += [f"- {h['text']} (`{'`, `'.join(h['evidence'])}`)" for h in n["highlights"]] + [""]
         out += [f"**{fmt(s['commits'])}** commits ({s['merges']} merges) · **{s['prs_opened']}** PRs ({s['prs_merged']} merged) · "
-                f"**{s['reviews']}** reviews · {s['active_days']} active days · longest streak {s['streak']}", ""]
+                f"**{s['reviews']}** reviews · {s['active_days']} active days · longest streak {s['streak']}"
+                + (f" · of which bot/dependency-bump: {s.get('bot_prs', 0)} PRs, {s.get('bot_reviews', 0)} reviews" if s.get("bot_prs") or s.get("bot_reviews") else ""), ""]
         rows = [r for r in s["repos"] if r["commits"] or r["prs"]][:15]
         if rows:
             out += ["| Repository | Commits | Lines +/− | PRs | Reviews | What it is |", "|---|--:|--:|--:|--:|---|"]
@@ -51,7 +52,10 @@ def build(stats, narr=None):
             "- Commits are those you authored on default branches; merge commits are included.",
             "- Lines +/− include bulk or generated changes (⚠ marks repositories dominated by them).",
             "- Not captured: unmerged branches, deleted or inaccessible repositories, commits under an unlinked email.",
+            "- Reviews are counted once per year by the date of your review; bot and dependency-bump PRs are included in totals but left out of notable pull requests.",
             "- Counts show activity, not impact or quality."]
+    if m.get("review_dates") == "pr_created":
+        out.append("- Older data: reviews are dated by the pull request's creation date (run `refresh` and `aggregate` to record review dates).")
     if m["empty_repos"] or m["failed_repos"]:
         out.append(f"- Skipped: {m['empty_repos']} empty and {m['failed_repos']} unreadable (permissions or SSO) repositories.")
     return "\n".join(out) + "\n"

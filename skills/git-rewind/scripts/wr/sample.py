@@ -10,7 +10,7 @@ import hashlib
 import os
 import random
 
-from .util import write_json, write_jsonl, safe_name
+from .util import RAW_SCHEMA_VERSION, is_bot_pr, write_json, write_jsonl, safe_name
 
 LOGIN = "demo-user"
 ORG = "example-org"
@@ -71,6 +71,54 @@ def _day(rng, y, m):
             return d
 
 
+def _iso(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _review_events(seed, reviews):
+    """Turn each reviewed PR into one or two dated review events (a separate RNG keeps the other sample data unchanged)."""
+    rng = random.Random(seed + 1)
+    end = dt.datetime.fromisoformat(UNTIL + "T23:00:00")
+    out = []
+    for r in reviews:
+        r["author"], r["bot"] = rng.choice(TEAM), False
+        t = dt.datetime.fromisoformat(r["created"][:-1]) + dt.timedelta(hours=rng.randint(2, 70))
+        for k in range(2 if rng.random() < 0.3 else 1):
+            out.append(dict(r, reviewed_at=_iso(min(t, end)), review_state="approved" if k else "commented"))
+            t += dt.timedelta(hours=rng.randint(5, 48))
+    return out
+
+
+def _bot_rows(seed, prs):
+    """Dependency-bump PRs: some opened by the user (added to `prs`), some by a bot that the user reviews (returned)."""
+    rng = random.Random(seed + 2)
+    reviewed, n = [], 0
+    for name, owner, private, lang, first, last, (lo, hi), prm, *_ in SPEC:
+        if name not in ("storefront-web", "storefront-api", "design-system", "data-pipeline"):
+            continue
+        for y, m in _months(first, last):
+            if rng.random() < 0.3:
+                n += 1
+                d = _day(rng, y, m)
+                a, b = rng.randint(1, 9), rng.randint(1, 9)
+                title = f"Bump {rng.choice(['lodash', 'left-pad-lite', 'tiny-logger', 'sample-lib'])} from {a}.{b}.0 to {a}.{b + 1}.0"
+                prs.append({"repo": f"{owner}/{name}", "private": private, "number": 5000 + n, "title": title, "state": "merged",
+                            "created": f"{y}-{m:02d}-{d:02d}T08:00:00Z", "closed": f"{y}-{m:02d}-{d:02d}T09:30:00Z",
+                            "url": f"https://example.com/{owner}/{name}/pull/{5000 + n}", "body": "", "merged": True,
+                            "merged_at": f"{y}-{m:02d}-{d:02d}T09:30:00Z", "author": LOGIN, "bot": is_bot_pr(LOGIN, None, title),
+                            "additions": 4, "deletions": 4, "changed_files": 2})
+            if rng.random() < 0.12:
+                n += 1
+                d = _day(rng, y, m)
+                title = f"Bump {rng.choice(['sample-lib', 'tiny-logger', 'left-pad-lite'])} from 2.{rng.randint(0, 9)}.0 to 3.0.0"
+                reviewed.append({"repo": f"{owner}/{name}", "private": private, "number": 7000 + n, "title": title, "state": "merged",
+                                 "created": f"{y}-{m:02d}-{d:02d}T06:00:00Z", "closed": None, "merged": True, "merged_at": None,
+                                 "url": f"https://example.com/{owner}/{name}/pull/{7000 + n}", "body": "", "author": "dependabot",
+                                 "bot": True, "additions": 0, "deletions": 0, "changed_files": 0,
+                                 "reviewed_at": f"{y}-{m:02d}-{d:02d}T14:00:00Z", "review_state": "approved"})
+    return [r for r in reviewed if r["reviewed_at"][:10] <= UNTIL]
+
+
 def generate(data_dir, seed=7):
     rng = random.Random(seed)
     raw = os.path.join(data_dir, "raw")
@@ -124,7 +172,7 @@ def generate(data_dir, seed=7):
                             "state": "merged" if merged else ("closed" if r < 0.95 else "open"), "created": created,
                             "closed": None if r >= 0.95 else closed_dt, "url": f"https://example.com/{full}/pull/{num}",
                             "body": f"Changes {title.lower()} so the flow is simpler and easier to test.", "merged": merged,
-                            "merged_at": closed_dt if merged else None, "additions": rng.randint(5, 600),
+                            "merged_at": closed_dt if merged else None, "author": LOGIN, "bot": False, "additions": rng.randint(5, 600),
                             "deletions": rng.randint(0, 200), "changed_files": rng.randint(1, 14)})
                 num += 1
         # reviews of teammates' PRs in shared repos, increasing over time
@@ -136,15 +184,16 @@ def generate(data_dir, seed=7):
                                     "state": "merged", "created": f"{y}-{m:02d}-{d:02d}T11:00:00Z", "closed": None,
                                     "url": f"https://example.com/{full}/pull/{1000 + len(reviews)}", "body": "", "merged": True,
                                     "merged_at": None, "additions": 0, "deletions": 0, "changed_files": 0})
+    reviews = _review_events(seed, reviews) + _bot_rows(seed, prs)
     issues.append({"repo": f"{ORG}/storefront-web", "private": True, "number": 7, "title": "Checkout button misaligned on small screens",
                    "state": "closed", "created": "2022-05-04T09:00:00Z", "closed": "2022-05-05T09:00:00Z", "url": "https://example.com/issue/7", "body": ""})
     key = lambda r: (r["created"], r["repo"], r["number"])
     write_json(os.path.join(raw, "repos.json"), sorted(metas, key=lambda m: m["full_name"]))
     write_jsonl(os.path.join(raw, "prs.jsonl"), sorted(prs, key=key))
-    write_jsonl(os.path.join(raw, "reviews.jsonl"), sorted(reviews, key=key))
+    write_jsonl(os.path.join(raw, "reviews.jsonl"), sorted(reviews, key=lambda r: (r["reviewed_at"], r["repo"], r["number"])))
     write_jsonl(os.path.join(raw, "issues.jsonl"), sorted(issues, key=key))
     write_json(os.path.join(raw, "manifest.json"), {
-        "tool_version": "sample", "login": LOGIN, "collected_at": "2026-11-30T12:00:00Z", "demo": True,
+        "schema_version": RAW_SCHEMA_VERSION, "tool_version": "sample", "login": LOGIN, "collected_at": "2026-11-30T12:00:00Z", "demo": True,
         "options": {"since": SINCE, "until": UNTIL, "orgs": [], "exclude": [], "public_only": False, "emails": []},
         "repos": state, "failures": [], "counts": {"repos": len(metas), "prs": len(prs), "reviews": len(reviews), "issues": len(issues)}})
     return data_dir
