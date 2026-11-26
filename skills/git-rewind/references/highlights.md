@@ -18,6 +18,18 @@ agent from that evidence; impact can only come from the user and does not belong
 - **Score:** size, changed files, repos touched, PR count, duration and releases, with penalties for bulk, maintenance and
   learning. The parts are stored in `score_parts`.
 
+## Same rules as the rest of the tool
+- **Data level:** needs level 2 (PR titles). `highlights detect` refuses at levels 0 and 1.
+- **`--redact` and `--public-only`:** honoured. Redacted private repos appear under their aliases with no titles (size-based
+  detection only); with public-only, private work is not considered at all. Item ids are derived from the aliased names.
+- **Scrubbing:** every PR title, branch word and label passes through the same scrubber as the digest. Secrets and emails are
+  redacted; instruction-like titles are dropped, not shown.
+- **Consent:** `list`, `confirm`, `template`, `check` and `build` refuse without a valid consent record, and `render` refuses
+  model-written text without it. `digest/highlights.json` is not part of the consent hash: it only repeats level-2 text the
+  Data Flow Card already counted, and writing it requires consent.
+- **Staleness:** candidates, confirmed items and `highlights.json` remember the level, redaction and public-only settings they were
+  built for. After a new `aggregate` with other settings they are refused and not rendered; run `highlights detect` again.
+
 ## Workflow
 1. `highlights detect` writes `highlights/candidates.json` (prints counts only).
 2. `highlights list` shows the ranked candidates for the user to review (it prints PR titles).

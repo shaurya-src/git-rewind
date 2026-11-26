@@ -7,6 +7,12 @@ import sys
 
 args = sys.argv[1:]
 LOG = os.environ.get("FAKE_GH_LOG")
+FAIL_REPO = os.environ.get("FAKE_GH_FAIL")              # repo whose fetch fails with a stderr message that names it
+FAIL_GRAPHQL_REPO = os.environ.get("FAKE_GH_FAIL_GRAPHQL")  # repo whose fetch fails with a GraphQL error that names it
+LEAKY = "HTTP 404: Could not resolve to a Repository with the name '%s'. (https://api.github.com/repos/%s)"
+if os.environ.get("FAKE_GH_FAIL_ALL"):
+    sys.stderr.write(LEAKY % ("example-org/beta", "example-org/beta"))
+    sys.exit(1)
 
 
 def commit(oid, date, head, add=10, dele=2, merge=False):
@@ -71,6 +77,12 @@ elif args[:3] == ["api", "graphql", "--input"]:
             {"repository": {"nameWithOwner": "external-org/lib", "isPrivate": False}}]}}}})
     elif "history(" in q:
         name = f'{v["o"]}/{v["n"]}'
+        if name == FAIL_REPO:
+            sys.stderr.write(LEAKY % (name, name))
+            sys.exit(1)
+        if name == FAIL_GRAPHQL_REPO:
+            out({"errors": [{"message": LEAKY % (name, name)}]})
+            sys.exit(0)
         if LOG:
             open(LOG, "a").write(name + "\n")
         pages = COMMITS.get(name)

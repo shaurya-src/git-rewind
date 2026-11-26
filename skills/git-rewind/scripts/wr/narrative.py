@@ -10,6 +10,8 @@ import difflib
 import json
 import os
 
+from . import scrub
+
 LIMITS = {"summary": 500, "arc_items": 4, "arc_len": 30, "theme": 60, "highlight": 240, "narrative": 1500,
           "repo_line": 180, "pattern": 240}
 KNOWN_KEYS = {"version", "summary", "arc", "years", "repos", "patterns"}
@@ -48,6 +50,16 @@ def _s(v, name, limit, errors, required=True, example=""):
     if len(v) > limit:
         errors.append(f"{name}: {len(v)} characters, limit is {limit}. Shorten it by {len(v) - limit} characters or more.")
         return False
+    return _plain(v, name, errors)
+
+
+def _plain(v, name, errors):
+    """The narrative is written by a model that read untrusted text: refuse links, markup, commands and instructions."""
+    problems = scrub.model_output_problems(v)
+    if problems:
+        errors.append(f"{name}: contains {' and '.join(problems)}. Rewrite it as plain prose that describes what was built: "
+                      "no links, HTML or markdown links, shell commands, instructions to a reader, or secrets and email addresses.")
+        return False
     return True
 
 
@@ -83,6 +95,9 @@ def validate(narr, stats, index):
     if not isinstance(arc, list) or len(arc) > LIMITS["arc_items"] or any(not isinstance(a, str) or len(a) > LIMITS["arc_len"] for a in arc):
         errors.append(f"arc: must be a list of at most {LIMITS['arc_items']} short strings of up to {LIMITS['arc_len']} characters "
                       "each, for example [\"Flutter mobile\", \"Go services\"]. Use [] to leave it out.")
+    else:
+        for i, item in enumerate(arc):
+            _plain(item, f"arc[{i}]", errors)
     years = narr.get("years", {})
     if not isinstance(years, dict):
         errors.append("years: must be an object keyed by year, like {\"2024\": {\"theme\": ..., \"highlights\": [...], \"narrative\": ...}}")
