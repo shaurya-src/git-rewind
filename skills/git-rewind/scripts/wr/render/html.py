@@ -7,6 +7,7 @@ from html import escape as esc
 
 from .. import share
 from . import charts as C
+from . import major_work
 from .charts import fmt
 
 _CSS = open(os.path.join(os.path.dirname(__file__), "style.css"), encoding="utf-8").read()
@@ -105,7 +106,7 @@ def _prs_list(y, level=2):
         f'{"" if p["merged"] else " <i>(not merged)</i>"}</li>' for p in y["notable_prs"]) + "</ul>"
 
 
-def build(stats, narr=None):
+def build(stats, narr=None, highlights=None):
     narr = narr or {}
     meta, T = stats["meta"], stats["totals"]
     years = [y for y in stats["year_list"] if _active(stats["years"][y])]
@@ -192,6 +193,9 @@ def build(stats, narr=None):
 <div class="two"><div class="card"><h3>Top 10 repositories</h3><p class="cap">By commits.</p>{C.hbars([(n.split("/")[-1], i["commits"]) for n, i in top if i["commits"]], 336, C.CAT[0], 23, 150)}</div>
 <div class="card"><h3>Where reviews went</h3><p class="cap">PRs reviewed per repository.</p>{C.hbars([(n.split("/")[-1], i["reviews"]) for n, i in rev if i["reviews"]], 336, C.CAT[1], 23, 150)}</div></div></section>''')
 
+    if highlights:
+        a(major_work.page_html(highlights, years))
+
     # --- year pages
     a('<div class="part-divider page"><div class="eyebrow">Part 2</div><h2>Year by year</h2><p>One page per year: key numbers, daily activity, where the time went, and the highlights.</p></div>')
     for y in years:
@@ -219,7 +223,7 @@ def build(stats, narr=None):
                 f'<li>{esc(h["text"])} <code>{esc(h["evidence"][0].split("/")[-1])}</code></li>' for h in n["highlights"]) + "</ul>"
         else:
             body += "<ul>" + "".join(f"<li>{esc(h)}</li>" for h in _fallback_highlights(stats, y)) + "</ul>"
-        a(f'<section class="detail{" flow" if prev_small else ""}"><h2 class="dy">{y}</h2><div class="narr">{body}</div>'
+        a(f'<section class="detail{" flow" if prev_small else ""}"><h2 class="dy">{y}</h2><div class="narr">{body}</div>{major_work.detail_html(highlights, y) if highlights else ""}'
           f'<h4>{esc(oth_lbl)}</h4>{_repo_table(stats, narr, y, "other")}<h4>{esc(own_lbl)}</h4>{_repo_table(stats, narr, y, "own")}'
           f'<h4>Notable pull requests</h4>{_prs_list(yy, meta.get("level", 2))}<h4>Code review activity</h4>{_review_table(yy)}</section>')
         prev_small = yy["partial"] and yy["commits"] < 50

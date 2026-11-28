@@ -32,6 +32,13 @@ Security and privacy guardrails (design: `docs/v2/DESIGN-guardrails-highlights-p
 - `consent`, `share-check [--strict]`, the "Contains private repository names. Do not publish." banner, `collect --plan
   --no-owners`, and `harden --print` (experimental, print-only).
 - `SECURITY.md` is now a threat model: guaranteed by the tool, enforced by the skill's instructions only, not covered.
+- **Major work (Highlights).** `highlights detect | list | confirm | template | check | build` finds the biggest pieces of work
+  (PR clusters across repos, large single PRs, new projects), sets release PRs aside as milestones, and adds a "Major work" section to
+  the report. Detection is deterministic and offline; names and summaries are written by the agent and validated against the
+  evidence (no unsupported numbers, no impact claims). Confirmation can be skipped with `--accept-all`. It follows the same rules
+  as the rest of the tool: level 2 data only, `--redact` and `--public-only` honoured, titles scrubbed, consent required before
+  anything an agent reads is written. See `references/highlights.md`.
+- Collected PR rows now include the branch name, commit count and labels.
 
 ## 0.2.0
 
