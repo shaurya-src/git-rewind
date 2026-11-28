@@ -11,7 +11,8 @@ import os
 import random
 import zlib
 
-from .util import RAW_SCHEMA_VERSION, is_bot_pr, write_json, write_jsonl, safe_name
+from . import safeio
+from .util import RAW_SCHEMA_VERSION, ensure_private_dir, is_bot_pr, write_json, write_jsonl, safe_name
 
 LOGIN = "demo-user"
 ORG = "example-org"
@@ -171,7 +172,8 @@ def initiative_prs():
 def generate(data_dir, seed=7):
     rng = random.Random(seed)
     raw = os.path.join(data_dir, "raw")
-    os.makedirs(os.path.join(raw, "commits"), exist_ok=True)
+    ensure_private_dir(data_dir)
+    safeio.makedirs(os.path.join(raw, "commits"))
     metas, state, prs, reviews, issues = [], {}, [], [], []
     for name, owner, private, lang, first, last, (lo, hi), prm, desc, readme, nouns in SPEC:
         full = f"{owner}/{name}"
