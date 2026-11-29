@@ -27,7 +27,7 @@ ignores its instructions.
 ## Name policies
 | Policy | Blocked in the output |
 |---|---|
-| `generalised` (default) | every repository name (public and private), every owner or organisation other than the user's own login, and the verbatim project name and PR titles of the items |
+| `generalised` (default) | the user's own repository names, repositories of owners that hold a private repository and those owners, and the verbatim project name and PR titles of the items. Third-party public projects (an owner with only public repositories, such as a framework's own repository) are public technology names and may be used |
 | `public_only` | private repositories, owners that hold a private repository, and the names and PR titles of items that touch one; public names may appear |
 | `real_names` | nothing, but only with `real_names_confirmed: true` in the draft, which the agent sets only after the user asked for it and confirmed |
 
