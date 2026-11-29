@@ -1,0 +1,188 @@
+{
+ "items": {
+  "w-2024-a1b2c3": {
+   "label": "Payout integration for business partners",
+   "statements": [
+    {
+     "evidence": [
+      "sample-corp/payout-service#41",
+      "sample-corp/partner-portal#112"
+     ],
+     "id": "a1",
+     "provenance": "git",
+     "text": "Built a payout flow for business partners across two services: request form, status tracking and scheduling"
+    },
+    {
+     "evidence": [
+      "sample-corp/partner-portal#115"
+     ],
+     "id": "a2",
+     "provenance": "git",
+     "text": "Delivered across five pull requests touching 62 files during 2024"
+    },
+    {
+     "id": "a3",
+     "impact_ref": [
+      "who_used",
+      "how_many"
+     ],
+     "provenance": "you",
+     "text": "Used by finance staff at partner companies, with about 300 partners onboarded in the first quarter"
+    }
+   ]
+  },
+  "w-2024-d4e5f6": {
+   "label": "Framework upgrade for a partner-facing web app",
+   "statements": [
+    {
+     "evidence": [
+      "sample-corp/partner-portal#130"
+     ],
+     "id": "b1",
+     "provenance": "git",
+     "text": "Moved a web app to the next major version of its UI framework in three pull requests"
+    },
+    {
+     "id": "b2",
+     "impact_ref": "improved",
+     "provenance": "you",
+     "text": "Page load time dropped by about 35% on the main screens, and the app no longer depended on an unsupported library"
+    }
+   ]
+  },
+  "w-2025-0a1b2c": {
+   "label": "Automatic scaling and alert rules as code",
+   "statements": [
+    {
+     "evidence": [
+      "sample-corp/ops-terraform#20"
+     ],
+     "id": "c1",
+     "provenance": "git",
+     "text": "Set up automatic scaling and alert rules for production services as infrastructure code"
+    },
+    {
+     "evidence": [
+      "sample-corp/ops-terraform#23"
+     ],
+     "id": "c2",
+     "provenance": "git",
+     "text": "Changed 17 files in two pull requests during 2025"
+    }
+   ]
+  },
+  "w-2025-3d4e5f": {
+   "label": "Personal note-taking web app",
+   "statements": [
+    {
+     "evidence": [
+      "sample-dev/pixel-notes"
+     ],
+     "id": "d1",
+     "provenance": "git",
+     "text": "Designed and built a small note-taking web app from scratch as a personal project, with 140 commits during 2025"
+    }
+   ]
+  },
+  "w-2025-6a7b8c": {
+   "label": "Release notes automation",
+   "statements": [
+    {
+     "evidence": [
+      "sample-dev/release-notes-cli#3"
+     ],
+     "id": "e1",
+     "provenance": "git",
+     "text": "Wrote a command-line tool that drafts release notes from merged pull requests"
+    },
+    {
+     "id": "e2",
+     "impact_ref": "time_saved",
+     "provenance": "you",
+     "text": "Saved the team about two hours on every release"
+    }
+   ]
+  }
+ },
+ "length": "short",
+ "name_policy": "generalised",
+ "real_names_confirmed": false,
+ "role_context": "Software engineer on a small product team.",
+ "targets": {
+  "github_readme": {
+   "statements": [
+    "d1",
+    "e1",
+    "c1"
+   ]
+  },
+  "linkedin": {
+   "about": [
+    "a1",
+    "a3"
+   ],
+   "experience": [
+    "b1",
+    "b2",
+    "c1",
+    "e1",
+    "e2"
+   ]
+  },
+  "portfolio": {
+   "cards": [
+    {
+     "item": "w-2024-a1b2c3",
+     "statements": [
+      "a1",
+      "a3"
+     ],
+     "title": "Payout integration for business partners"
+    },
+    {
+     "item": "w-2025-6a7b8c",
+     "statements": [
+      "e1",
+      "e2"
+     ],
+     "title": "Release notes automation"
+    },
+    {
+     "item": "w-2025-3d4e5f",
+     "statements": [
+      "d1"
+     ],
+     "title": "Personal note-taking web app"
+    }
+   ]
+  },
+  "resume": {
+   "statements": [
+    "a1",
+    "a3",
+    "b1",
+    "b2",
+    "c1",
+    "d1",
+    "e1",
+    "e2"
+   ]
+  },
+  "self_review": {
+   "statements": [
+    "a1",
+    "a2",
+    "a3",
+    "b1",
+    "b2",
+    "c1",
+    "c2",
+    "d1",
+    "e1",
+    "e2"
+   ]
+  }
+ },
+ "tone": "plain",
+ "version": 1
+}

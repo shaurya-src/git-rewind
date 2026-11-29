@@ -5,6 +5,9 @@
 - The product is one skill: `skills/git-rewind/` (SKILL.md + `scripts/` + `references/`). The Python tool lives inside
   the skill folder on purpose, because installers copy only that folder. Keep it standard-library only and
   compatible with Python 3.9.
+- There is an optional second skill, `skills/git-rewind-profile/` (resume, LinkedIn and portfolio text from confirmed major
+  work). It is self-contained: it must never import from `skills/git-rewind/`, never read `raw/`, and write only under
+  `git-rewind-data/profile/`. The same standard-library, Python 3.9 and synthetic-data rules apply.
 - Pipeline: `collect` -> `aggregate` -> (agent narrative) -> `render`. Numbers are deterministic; only
   `narrative.json` comes from a model and is validated in `wr/narrative.py`.
 - Never use real accounts, names, emails or repos in tests, fixtures, examples or docs. Use `wr/sample.py`

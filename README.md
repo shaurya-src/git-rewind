@@ -30,6 +30,7 @@ _Screenshots use synthetic data for a fictional developer. See [`examples/sample
 - **Private and org work included** (your own `gh` login), with `--public-only` and `--redact` when you need them.
 - **Major work (optional):** detects the biggest pieces of work (feature clusters across repos, migrations, new projects) with evidence, lets you confirm or edit them, and adds them to the report. It shows scope and effort, never impact.
 - **Refreshable:** re-run later and only changed repos are re-fetched.
+- **Resume, LinkedIn and portfolio text (optional, separate skill):** [`git-rewind-profile`](#resume-linkedin-and-portfolio-text-optional) turns the confirmed major work into text, with impact only from your own answers.
 
 ## Install (Claude Code)
 
@@ -59,6 +60,29 @@ Other prompts: "refresh my GitHub report", "redact my private repos and rebuild"
 
 Want to look before touching your account? `python3 skills/git-rewind/scripts/rewind.py demo` renders a report
 from built-in synthetic data.
+
+## Resume, LinkedIn and portfolio text (optional)
+
+`git-rewind-profile` is a second skill, installed and used separately; the report never depends on it. Ask for example
+"turn my major work into resume bullets and a LinkedIn About". It reads only `git-rewind-data/highlights.json` and
+`stats.json` (so run the report and its **Major work** step first), writes only under `git-rewind-data/profile/`, collects nothing
+and uses no network.
+
+- **You choose:** targets (resume bullets, LinkedIn, portfolio cards, GitHub profile README, self-review), tone and length,
+  which items, and the name policy. The default is **generalised** ("a payments integration for a banking partner"): real private
+  repository, organisation and project names appear only if you explicitly ask and confirm.
+- **Git shows scope and effort, never impact.** Every statement is tagged `git` (supported by the item's evidence) or `you`
+  (from your answers). Numbers and outcomes can only come from `you`; `check` rejects any that do not. Impact questions are
+  asked **at the end**, per item, and every one can be skipped.
+- **Still needs your review.** The checks are pattern based. Read the text for confidentiality and accuracy before posting it.
+
+```
+python3 skills/git-rewind-profile/scripts/profile.py demo     # a fully synthetic example, no data of yours
+python3 skills/git-rewind-profile/scripts/profile.py status | items | questions | impact | template | check | build | share-check
+```
+Install: with the plugin both skills come together; to use it on its own copy `skills/git-rewind-profile` (see
+[`docs/compatibility.md`](docs/compatibility.md)). It needs only Python 3.9+. Example output:
+[`examples/sample-profile`](examples/sample-profile) (fictional). Details: [`skills/git-rewind-profile/references/`](skills/git-rewind-profile/references).
 
 ## Command line
 
@@ -113,6 +137,8 @@ the only step where data reaches a model is the narrative, and you decide what t
 
 Read [SECURITY.md](SECURITY.md) for exactly what is guaranteed by the tool, what is enforced only by the skill's
 instructions, and what is not covered. Details: [`skills/git-rewind/references/privacy.md`](skills/git-rewind/references/privacy.md).
+
+The optional profile skill has its own note: [`skills/git-rewind-profile/references/privacy.md`](skills/git-rewind-profile/references/privacy.md).
 
 ## Limits
 
