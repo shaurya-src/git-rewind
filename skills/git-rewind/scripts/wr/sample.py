@@ -55,7 +55,7 @@ TEAM = ["teammate-a", "teammate-b", "teammate-c"]
 # data does not shift. Two routine PRs rarely share both words, like real day-to-day work.
 ADJ = ["pending", "saved", "scheduled", "shared", "bulk", "recurring", "draft", "archived", "featured", "guest", "regional",
        "custom", "priority", "trial", "partial", "manual", "hidden", "linked", "default", "expired"]
-NOUN = ["refunds", "invoices", "coupons", "reports", "alerts", "exports", "labels", "sessions", "reviews", "banners", "reminders",
+NOUN = ["returns", "invoices", "coupons", "reports", "alerts", "exports", "labels", "sessions", "reviews", "banners", "reminders",
         "tokens", "filters", "orders", "receipts", "addresses", "bundles", "quotas", "webhooks", "templates", "tags", "notes",
         "points", "rules", "limits", "channels", "digests", "uploads", "logs", "grids"]
 

@@ -27,6 +27,9 @@ SCHEMA = 1
 LINK_WINDOW_DAYS = 75
 LINK_THRESHOLD = 0.34
 RARE_DF = 12
+CROSS_REPO_SIM = 0.5
+MAX_CLUSTER_PRS, SPLIT_GAP_DAYS, STRICT_RARE_DAYS = 12, 28, 14  # a larger cluster is split at pauses of more than four weeks
+SPECIFIC_DF = 4  # a word used by at most this many PRs overall is specific enough to join repos of one organisation
 VERY_RARE_DF, VERY_RARE_SIM, VERY_RARE_DAYS = 6, 0.15, 45  # a word shared by <=6 PRs overall is a strong topic signal
 BIG_SINGLE_LINES, BIG_SINGLE_FILES = 1500, 8
 TAGGED_SINGLE_LINES, TAGGED_SINGLE_FILES = 500, 5
@@ -51,19 +54,27 @@ KIND_RULES = [
     ("migration", re.compile(r"\b(migrat\w*|upgrade|port(ing)? to|replace .* with|remove .* (dependency|library|package)|rewrite|v\d+ migration)\b", re.I)),
     ("infrastructure", re.compile(r"\b(ci|cd|docker\w*|helm|deploy\w*|pipeline|terraform|k8s|kubernetes|infra\w*|envoy|gateway|autoscal\w*|monitoring|alerts?)\b", re.I)),
     ("tooling", re.compile(r"\b(script|generator|automation|cli|tooling|bulk|onboarding script)\b", re.I)),
-    ("maintenance", re.compile(r"^\W*(fix|bug|hot|clean|lint|refactor|revert|tidy|typo)", re.I)),
 ]
 KIND_ADJUST = {"maintenance": -2.0, "learning": -1.5}
 
 
 def _tokens(title, branch=""):
+    """Words of a title plus its branch name. Plurals add the singular as well ("spaces" gives both), so plural and singular
+    titles match without merging the two forms into one word that may then be too common to count as a rare signal."""
     t = re.sub(r"v?\d+(\.\d+)+", " ", title.lower())
     t = re.sub(r"\[[^\]]*\]", " ", t)
-    words = {w for w in re.findall(r"[a-z][a-z0-9]{2,}", t) if w not in STOP}
+    found = [w for w in re.findall(r"[a-z][a-z0-9]{2,}", t) if w not in STOP]
     for seg in re.split(r"[/_\-\s]+", branch.lower()):
         if len(seg) >= 3 and seg.isalpha() and seg not in BRANCH_STOP and seg not in STOP:
-            words.add(seg)
+            found.append(seg)
+    words = set(found)
+    words.update(_stem(w) for w in found)
     return words
+
+
+def _stem(w):
+    """Light plural stripping so "space" and "spaces" match (not a real stemmer; "status" and "class" are left alone)."""
+    return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w
 
 
 def is_release(title):
@@ -78,24 +89,53 @@ def _pr_id(p):
     return f"{p['repo']}#{p['number']}"
 
 
-def classify(titles):
-    """Pick a kind from PR titles (majority wins for maintenance; first matching rule otherwise)."""
-    fixy = sum(1 for t in titles if KIND_RULES[-1][1].search(t))
-    if titles and fixy / len(titles) >= 0.6:
-        return "maintenance"
-    for kind, rx in KIND_RULES[:-1]:
-        if sum(1 for t in titles if rx.search(t)) >= max(1, math.ceil(len(titles) / 2)):
+MAINT = re.compile(r"\b(fix(es|ed)?|bug(s|fix(es)?)?|hotfix|typo|revert)\b|^\W*(clean|lint|refactor|tidy)", re.I)
+
+
+def classify(titles, sizes=None):
+    """Pick a kind from PR titles. A clear kind (migration, infrastructure, tooling, learning) wins; otherwise maintenance when
+    half or more of the titles are fixes (wherever the word appears) and, if sizes are given, so is half of the changed lines;
+    otherwise feature. Fixes are usually small, so a few fix-titled PRs around a big change do not make it maintenance."""
+    need = max(1, math.ceil(len(titles) / 2))
+    for kind, rx in KIND_RULES:
+        if sum(1 for t in titles if rx.search(t)) >= need:
             return kind
+    fixy = [bool(MAINT.search(t)) for t in titles]
+    if titles and sum(fixy) / len(titles) >= 0.5:
+        if not sizes or sum(sz for sz, f in zip(sizes, fixy) if f) >= 0.5 * (sum(sizes) or 1):
+            return "maintenance"
     return "feature"
 
 
-def _cluster(prs):
+GENERIC_SEGMENTS = set("""app apps web api sdk ui lib libs core common commons service services config configuration scripts script
+frontend backend front back docs doc dev ops tools tool utils test tests demo example sample template templates infra private repo
+mobile server client""".split())
+
+
+def _segments(repo):
+    return {x for x in re.split(r"[-_.]+", repo.split("/")[-1].lower()) if len(x) >= 4 and x not in GENERIC_SEGMENTS}
+
+
+def related_repos(a, b):
+    """Same repository, or same owner and a shared meaningful word in the repository names (for example a product prefix)."""
+    if a == b:
+        return True
+    if a.split("/")[0].lower() != b.split("/")[0].lower():
+        return False
+    return bool(_segments(a) & _segments(b))
+
+
+def _cluster(prs, login="", strict=False, stats=None):
     """Union PRs whose titles (plus branch words) share a rare word and are similar, within a time window."""
     n = len(prs)
     toks = [_tokens(p["title"], p.get("branch", "")) for p in prs]
-    df = collections.Counter(w for s in toks for w in s)
-    idf = {w: math.log(max(n, 2) / df[w]) for w in df}
-    rare_limit = max(RARE_DF, int(0.03 * n))
+    if stats:  # the strict pass keeps the word statistics of the whole dataset, not of the small cluster it is splitting
+        df, idf, total = stats
+    else:
+        df = collections.Counter(w for s in toks for w in s)
+        total = n
+        idf = {w: math.log(max(total, 2) / df[w]) for w in df}
+    rare_limit = max(RARE_DF, int(0.03 * total))
     post = collections.defaultdict(list)
     for i, s in enumerate(toks):
         for w in s:
@@ -103,6 +143,25 @@ def _cluster(prs):
                 post[w].append(i)
     days = [_date(p["created"]) for p in prs]
     parent = list(range(n))
+
+    def sim_of(i, j):
+        inter, union = toks[i] & toks[j], toks[i] | toks[j]
+        return inter, sum(idf[w] for w in inter) / (sum(idf[w] for w in union) or 1)
+
+    def can_link(i, j):
+        """PRs in different repositories link only when the repositories are related (same owner and a shared name word), or the
+        titles clearly say the same thing (two or more shared words and high similarity), or both repositories belong to one
+        shared organisation and the shared word is specific. A single rare word is not enough on its own: generic words are
+        rare by accident, and your personal repositories are independent projects."""
+        a, b = prs[i]["repo"], prs[j]["repo"]
+        if related_repos(a, b):
+            return True
+        inter, sim = sim_of(i, j)
+        if len(inter) >= 2 and sim >= CROSS_REPO_SIM:
+            return True
+        owner = a.split("/")[0].lower()
+        same_shared_org = owner == b.split("/")[0].lower() and owner != login
+        return same_shared_org and bool(inter) and min(df[w] for w in inter) <= SPECIFIC_DF
 
     def find(x):
         while parent[x] != x:
@@ -119,15 +178,14 @@ def _cluster(prs):
             gap = abs((days[i] - days[j]).days)
             if gap > LINK_WINDOW_DAYS:
                 continue
-            inter = toks[i] & toks[j]
-            union = toks[i] | toks[j]
-            sim = sum(idf[w] for w in inter) / (sum(idf[w] for w in union) or 1)
+            inter, sim = sim_of(i, j)
             very_rare = any(df[w] <= VERY_RARE_DF for w in inter)
-            if sim >= LINK_THRESHOLD or (very_rare and sim >= VERY_RARE_SIM and gap <= VERY_RARE_DAYS):
+            loose = very_rare and sim >= VERY_RARE_SIM and gap <= (STRICT_RARE_DAYS if strict else VERY_RARE_DAYS)
+            if (sim >= LINK_THRESHOLD or loose) and can_link(i, j):
                 parent[find(i)] = find(j)
     # Bursts: a word used by only 3-6 PRs overall, with each consecutive use within 45 days, marks one topic even when the
     # rest of the titles differ (for example four "checkout ..." PRs over a month).
-    for w, idxs in post.items():
+    for w, idxs in ({} if strict else post).items():
         if 3 <= df[w] <= VERY_RARE_DF:
             run = [idxs[0]]
             for k in idxs[1:] + [None]:
@@ -135,13 +193,36 @@ def _cluster(prs):
                     run.append(k)
                     continue
                 if len(run) >= 3:
-                    for r in run[1:]:
-                        parent[find(r)] = find(run[0])
+                    for pos, r in enumerate(run[1:], 1):
+                        for q in run[:pos]:
+                            if can_link(q, r):
+                                parent[find(r)] = find(q)
+                                break
                 run = [k] if k is not None else []
     groups = collections.defaultdict(list)
     for i in range(n):
         groups[find(i)].append(i)
-    return [[prs[i] for i in sorted(g)] for g in groups.values()], toks
+    out = []
+    for g in groups.values():
+        g = sorted(g)  # indices follow the date order of the pool
+        if len(g) <= MAX_CLUSTER_PRS:
+            out.append(g)
+            continue
+        segment = [g[0]]
+        for i in g[1:]:  # long chains of loosely related PRs are really separate phases of work
+            if (days[i] - days[segment[-1]]).days > SPLIT_GAP_DAYS:
+                out.append(segment)
+                segment = []
+            segment.append(i)
+        out.append(segment)
+    final = []
+    for g in out:
+        if len(g) > MAX_CLUSTER_PRS and not strict:
+            # still large after splitting at pauses: keep only direct similarity (no rare-word links) so it falls apart into topics
+            final.extend(_cluster([prs[i] for i in g], login, strict=True, stats=(df, idf, total))[0])
+        else:
+            final.append([prs[i] for i in g])
+    return final, toks
 
 
 def _item_id(year, pr_ids):
@@ -212,7 +293,7 @@ def detect(raw, top=KEEP_PER_YEAR):
         rel_by_repo[m["repo"]].append(_date(m["date"]))
     fixes = [p for p in prs_all if re.match(r"^\W*(fix|hotfix|bug)", p["title"], re.I)]
 
-    groups, _ = _cluster(pool) if pool else ([], [])
+    groups, _ = _cluster(pool, (raw["manifest"].get("login") or "").lower()) if pool else ([], [])
     items = []
     for ps in groups:
         lines = sum(p["additions"] + p["deletions"] for p in ps)
@@ -232,7 +313,8 @@ def detect(raw, top=KEEP_PER_YEAR):
         by_year[it["year"]].append(it)
     out = []
     for y in sorted(by_year):
-        ranked = sorted(by_year[y], key=lambda i: (-i["score"], i["id"]))[:top]
+        # Maintenance (mostly fixes) fills only the slots features leave open: "major work" should not be led by fixes.
+        ranked = sorted(by_year[y], key=lambda i: (i["kind"] == "maintenance", -i["score"], i["id"]))[:top]
         for r, it in enumerate(ranked, 1):
             it["rank"] = r
             out.append(it)
@@ -242,8 +324,10 @@ def detect(raw, top=KEEP_PER_YEAR):
 def _make_item(ps, lines, files, rel_by_repo, fixes, raw):
     start, end = min(_date(p["created"]) for p in ps), max(_date(p["created"]) for p in ps)
     repos = sorted({p["repo"] for p in ps})
-    titles = [t for t in (p["title"].strip() for p in sorted(ps, key=lambda p: -(p["additions"] + p["deletions"]))) if t]
-    kind = classify(titles)
+    ordered = [(p["title"].strip(), p["additions"] + p["deletions"]) for p in sorted(ps, key=lambda p: -(p["additions"] + p["deletions"]))]
+    ordered = [(t, sz) for t, sz in ordered if t]
+    titles = [t for t, _ in ordered]
+    kind = classify(titles, [sz for _, sz in ordered])
     shipped = sum(1 for r in repos for d in rel_by_repo.get(r, []) if 0 <= (d - end).days <= 45)
     bulky = files <= max(2, 3 * len(ps)) and lines > 3000
     tok = set().union(*[_tokens(t) for t in titles])
@@ -263,10 +347,14 @@ def _greenfield(raw, existing):
     """New repositories with sustained own commits and little PR history (covers direct-to-main projects)."""
     since = _date(raw["manifest"]["options"]["since"])
     pr_count = collections.Counter(p["repo"] for p in raw["prs"])
+    login = (raw["manifest"].get("login") or "").lower()
     out = []
     for full, meta in raw["metas"].items():
         rows = [c for c in raw["commits"].get(full, []) if not c["merge"]]
-        if meta.get("fork") or not rows or _date(meta["created_at"]) < since or len(rows) < 25 or pr_count[full] > 3:
+        own = bool(login) and full.split("/")[0].lower() == login
+        # In your own repositories every PR belongs to the project, so any number is fine; in shared repositories a project
+        # with many PRs is a set of features, which are detected on their own.
+        if meta.get("fork") or not rows or _date(meta["created_at"]) < since or len(rows) < 25 or (not own and pr_count[full] > 3):
             continue
         lines = sum(c["additions"] + c["deletions"] for c in rows)
         if lines < 3000:
