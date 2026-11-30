@@ -118,8 +118,8 @@ def discover(login, opts):
     return repos
 
 
-def plan(opts):
-    """Counts only: safe to show to an agent. No repo names unless the caller asks for them."""
+def plan(opts, show_owners=True):
+    """Counts only: safe to show to an agent. No repo names; organisation names too can be hidden (show_owners=False)."""
     login, _ = whoami()
     repos = discover(login, opts)
     owners = {}
@@ -131,8 +131,8 @@ def plan(opts):
     n_priv = sum(1 for i in repos.values() if i["private"])
     return {"login": login, "since": opts.since.isoformat(), "until": opts.until.isoformat(),
             "repos_to_scan": len(repos), "private": n_priv, "public": len(repos) - n_priv,
-            "owners": dict(sorted(owners.items(), key=lambda kv: -kv[1]["repos"])),
-            "options": opts.to_json()}
+            **({"owners": dict(sorted(owners.items(), key=lambda kv: -kv[1]["repos"]))} if show_owners else {"owner_count": len(owners)}),
+            "options": opts.to_json() if show_owners else {k: v for k, v in opts.to_json().items() if k not in ("orgs", "exclude")}}
 
 
 def _readme_excerpt(repo):
@@ -295,8 +295,9 @@ def collect(data_dir, opts, force=False, status=None):
                     metas[full] = res["meta"]
             except Exception as e:  # keep going; failures are reported in the manifest and the report
                 with lock:
-                    failures.append({"repo": full, "error": str(e)[:200]})
-                state[full] = {"done": False, "error": str(e)[:200]}
+                    reason = getattr(e, "detail", str(e))[:200]  # GitHub's wording stays in the local manifest, never in logs
+                failures.append({"repo": full, "error": reason})
+                state[full] = {"done": False, "error": reason}
             with lock:
                 done += 1
                 if done % 10 == 0 or done == len(todo):

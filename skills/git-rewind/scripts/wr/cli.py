@@ -56,7 +56,7 @@ def cmd_doctor(args):
 def cmd_collect(args):
     opts = _opts(args)
     if args.plan:
-        print(json.dumps(collect_mod.plan(opts), indent=1))
+        print(json.dumps(collect_mod.plan(opts, show_owners=not args.no_owners), indent=1))
         return 0
     if args.background:
         ensure_private_dir(args.dir)
@@ -274,6 +274,7 @@ def build_parser():
     sp = sub.add_parser("collect", help="fetch raw data (use --plan first to see what would be scanned)")
     common(sp); window(sp)
     sp.add_argument("--plan", action="store_true", help="print counts of what would be scanned and exit (no repo names)")
+    sp.add_argument("--no-owners", action="store_true", help="with --plan: also hide organisation names (counts only)")
     sp.add_argument("--background", action="store_true", help="run detached; poll with `status`")
     sp.add_argument("--force", action="store_true", help="refetch every repo")
     sp.set_defaults(fn=cmd_collect)
@@ -346,3 +347,8 @@ def main(argv=None):
         return 1
     except KeyboardInterrupt:
         return 130
+    except Exception as e:  # a traceback can contain repository names or text: say what failed, not with what
+        if os.environ.get("GIT_REWIND_DEBUG"):
+            raise
+        print(f"error: unexpected {type(e).__name__}. Set GIT_REWIND_DEBUG=1 to see the traceback (it may contain names).", file=sys.stderr)
+        return 1
