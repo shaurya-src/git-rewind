@@ -38,6 +38,11 @@ Security and privacy guardrails (design: `docs/v2/DESIGN-guardrails-highlights-p
   evidence (no unsupported numbers, no impact claims). Confirmation can be skipped with `--accept-all`. It follows the same rules
   as the rest of the tool: level 2 data only, `--redact` and `--public-only` honoured, titles scrubbed, consent required before
   anything an agent reads is written. See `references/highlights.md`.
+- **`git-rewind-profile` (optional second skill).** Turns confirmed major work into resume bullets, LinkedIn text, portfolio cards,
+  a GitHub profile README and self-review text. Reads only `highlights.json` and `stats.json`, writes only under
+  `git-rewind-data/profile/`, no network. Statements are tagged `git` or `you`; numbers and outcomes may only come from the user's
+  answers, asked at the end and skippable. Default name policy is generalised. `status | items | questions | impact | template |
+  check | build | share-check | demo`. It installs on its own and shares no code with the core skill.
 - Collected PR rows now include the branch name, commit count and labels.
 
 ## 0.2.0
