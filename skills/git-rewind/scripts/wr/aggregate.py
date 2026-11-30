@@ -230,7 +230,7 @@ def build(raw, redact=False):
             "prs_opened": e["prs_opened"], "prs_merged": e["prs_merged"], "prs_closed": e["prs_closed"], "prs_open": e["prs_open"],
             "median_hours_to_merge": round(statistics.median(e["merge_hours"]), 1) if e["merge_hours"] else None,
             "bot_prs": e["bot_prs"], "bot_reviews": e["bot_reviews"],
-            "merge_hours": [round(h, 1) for h in sorted(e["merge_hours"])],
+            "merge_hours": [round(h, 3) for h in sorted(e["merge_hours"])],
             "reviews": e["reviews"], "issues": e["issues"], "active_days": len(e["days"]),
             "streak": _longest_streak(e["days"]), "months": months,
             "top_months": [[f"{y}-{i + 1:02d}", n] for i, n in top_months],
