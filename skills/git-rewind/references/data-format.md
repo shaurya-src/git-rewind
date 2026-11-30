@@ -3,24 +3,60 @@
 Default directory: `./git-rewind-data/` (contains its own `.gitignore` with `*`).
 
 ```
-git-rewind-data/
+git-rewind-data/           (mode 0700; files 0600)
+  .git-rewind-data         marker the tool creates; `clean` deletes the folder only if it is there
+  .gitignore               "*", so git never sees any of this
   raw/                       output of `collect` (never leaves the machine)
-    manifest.json            schema_version, login, options, per-repo state, failures, counts
+    manifest.json            schema_version, login, options, per-repo state, failures (with GitHub's own wording), counts
     repos.json               per-repo metadata: description, languages, README excerpt, visibility
     commits/<owner>__<repo>.jsonl   {oid,date,headline,additions,deletions,files,merge}
     prs.jsonl  issues.jsonl  {repo,private,number,title,state,merged,created,closed,merged_at,url,body,...}
                              PR rows also have author (login) and bot (see below)
     reviews.jsonl            one row per review event: the PR fields above plus reviewed_at, review_state
-  stats.json                 everything the renderer needs (deterministic)
-  digest/                    what an agent reads for the narrative
-    index.json               totals, repos to describe, allowed_evidence
-    <year>.json              headline numbers, top repos, sampled commit headlines and PR titles
-    privacy.json             what the digest exposes (shown by `privacy`)
+  stats.json                 everything the renderer needs (deterministic), limited by the data level
+  digest/                    what an agent reads for the narrative, limited by the data level
+    index.json               level, totals, repos to describe, allowed_evidence, data_notice
+    <year>.json              headline numbers, top repos, sampled commit headlines and PR titles (level 2), data_notice
+    privacy.json             what the digest exposes and what was scrubbed (shown by `privacy`), data_notice
+  consent.json               written by `consent --accept`: level, choice, counts, timestamp, digest hash
+  narrative.template.json    written by `narrative-template` (blanks and allowed evidence)
   narrative.json             written by the agent, validated by `narrative-check`
-  redaction_map.json         only with --redact: alias -> real repo (local use only, never read by the agent)
-  report/                    report.html, report.md, report.pdf
+  redaction_map.json         with --redact or level 0: real repo name -> alias (local use only, never read by the agent)
+  report/                    report.html, report.md, report.pdf, compare-*.md
   status.json, collect.log   background collection progress
 ```
+
+## Data levels and what each file contains
+`aggregate --level N` (default 2) writes `meta.level` into `stats.json` and `level` into `digest/index.json` and
+`digest/privacy.json`. Fields that need a higher level than the one chosen are empty or absent (never filled and hidden).
+
+| Field | L0 | L1 | L2 |
+|---|---|---|---|
+| repo names (`repos` keys, `years.*.repos[].name`, `review_repos`) | `repo-NN` aliases for every repo | real names (`private-repo-NN` for private ones with `--redact`) | same |
+| `repos.*.language`, `repos.*.years`, `repos.*.first/last`, `years.*.repos[].first/last`, `timeline.rows` | `""` / `[]` | present | present |
+| `repos.*.blurb`, `years.*.notable_prs` | `""` / `[]` | `""` / `[]` | present, scrubbed |
+| digest `top_repos[].commit_headlines`, `sample_pr_titles`, `describe_repos[].github_description` and `readme_excerpt` | absent | absent | present, scrubbed |
+| digest `describe_repos`, `top_repos[].active` and `language` | absent | present | present |
+| `allowed_evidence.prs` | `[]` | `[]` | PR ids with titles |
+| `meta.orgs_filter`, `meta.excluded` | hidden (`meta.filters_hidden`) | shown | shown (hidden with `--redact`) |
+
+Aggregate numbers (totals, per-year counts, calendars, language mix by commits) are present at every level. `--public-only`
+removes private repos and all their activity before anything is computed; `meta.public_only` is then true.
+
+Other `stats.json -> meta` fields added with the guardrails: `level`, `private_names_visible` (true when a private
+repo's real name appears; the report then carries the banner), `filters_hidden`.
+
+`digest/privacy.json` has: `level`, `level_description`, `redacted`, `public_only`, `private_repos_total`,
+`public_repos_total`, `private_repo_names_visible_in_digest`, `repo_names_in_digest` and `free_text_items_in_digest`
+(each `{public, private}`), `owners` (only organisations whose names the digest shows), `deep_dive` (`off`),
+`scrubbing` (below) and `data_notice`. `scrubbing` holds counts only: `items_checked`, `secrets_redacted` (per category:
+github_token, aws_key, slack_token, google_api_key, stripe_key, private_key, jwt, url_credentials, secret_assignment,
+email, ipv4, high_entropy), `secrets_redacted_total`, `filtered_instruction_like`, `filtered_reasons`,
+`invisible_characters_removed_in_items`, `markup_flattened_in_items`. Each count is per distinct string.
+
+`consent.json`: `version`, `accepted_at`, `tool_version`, `level`, `choice`
+(`continue|redact|public-only|stats-only`), `digest_sha256` (over the names and bytes of every file in `digest/`),
+`redacted`, `public_only`, `counts`, and `synthetic_demo_data` for the demo.
 
 ## Definitions
 - **Commits:** authored by the authenticated user (or matching `--email`) on each repository's default branch.
