@@ -45,6 +45,19 @@ Security and privacy guardrails (design: `docs/v2/DESIGN-guardrails-highlights-p
   check | build | share-check | demo`. It installs on its own and shares no code with the core skill.
 - Collected PR rows now include the branch name, commit count and labels.
 
+### Fixed
+- **Major work detection no longer joins unrelated repositories.** Found by running it on a real five-year history: a personal app
+  was merged with PRs from an unrelated work repository, and a dotfiles repo with an unrelated tool, because generic words that happened to be rare linked
+  them. PRs in different repositories now link only when the repositories are related, the titles clearly match, or the repositories
+  share an organisation and the word is specific. Big clusters are split at long pauses and re-clustered, and plural and singular
+  titles match.
+- **New projects in your own repositories are found however many PRs they have** (previously a project with more than three PRs, such
+  as a tool you built with many pull requests, was missed).
+- **Fix-heavy clusters are recognised** wherever "fix" appears in the titles (and only when half the changed lines are fixes too), and
+  maintenance items rank after features. A clear kind such as a migration is no longer mislabelled because its follow-ups say "fixes".
+- **The profile skill's default name policy allows third-party public technology names** (for example the framework you build with);
+  your own, your employer's and its private repositories' names are still blocked.
+
 ## 0.2.0
 
 ### Changed numbers (read this before comparing with a 0.1.x report)

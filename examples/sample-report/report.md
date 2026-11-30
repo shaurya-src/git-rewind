@@ -29,9 +29,9 @@ The year centred on the mobile client while the storefront web app and its Go AP
 
 Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
 
-- **Add regional labels** (Feature, 2022-08 → 2022-09): Changes to mobile-app over 2022-08. _2 PRs · 1 repo · 25 files · 875 lines_
-- **Improve custom addresses performance** (Feature, 2022-11 → 2023-01): Changes to mobile-app over 2022-11. _2 PRs · 1 repo · 20 files · 786 lines_
-- **learn-rust** (New project, 2022-09 → 2023-03): Changes to learn-rust over 2022-09. _1 repo · 3,110 lines_
+- **dotfiles** (New project, 2022-01 → 2026-11): Changes to dotfiles over 2022-01. _8 PRs · 1 repo · 14,752 lines_
+- **Refactor partial reminders** (Feature, 2022-06 → 2022-09): Changes to mobile-app over 2022-06. _4 PRs · 1 repo · 40 files · 1,645 lines_
+- **Add pending receipts** (Feature, 2022-04 → 2022-07): Changes to mobile-app over 2022-04. _4 PRs · 1 repo · 20 files · 2,138 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
@@ -73,8 +73,8 @@ Work widened from features to the plumbing around them: payments, deployment and
 Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
 
 - **Redesigned checkout** (Feature, 2023-03 → 2023-04): Reworked the checkout flow across the web app and API: form, address validation, order endpoint and payment step. _4 PRs · 2 repos · 102 files · 2,430 lines · in 2 releases_
+- **Fix hidden limits regression** (Feature, 2023-01 → 2023-04): Changes to mobile-app over 2023-01. _4 PRs · 1 repo · 34 files · 1,513 lines_
 - **Add pending quotas** (Feature, 2023-03 → 2023-04): Changes to infra-config, payments-service over 2023-03. _2 PRs · 2 repos · 12 files · 612 lines_
-- **Support priority limits on mobile** (Feature, 2023-03 → 2023-04): Changes to mobile-app over 2023-03. _2 PRs · 1 repo · 15 files · 788 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
@@ -115,9 +115,9 @@ A component library unified the web and mobile look; a side project explored loc
 
 Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
 
+- **partial digests: handle edge cases** (Feature, 2024-02 → 2024-05): Changes to mobile-app, payments-service over 2024-02. _6 PRs · 3 repos · 47 files · 2,211 lines_
 - **Refund flow** (Feature, 2024-05 → 2024-06): Added customer refunds end to end: request flow, API endpoints, a status screen and idempotent payment calls. _4 PRs · 3 repos · 67 files · 2,250 lines_
 - **Add linked reminders** (Feature, 2024-12 → 2025-03): Changes to cli-toolbox, design-system over 2024-12. _3 PRs · 3 repos · 34 files · 1,548 lines_
-- **Add expired webhooks** (Feature, 2024-01 → 2024-04): Changes to infra-config, payments-service over 2024-01. _3 PRs · 3 repos · 21 files · 1,284 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
@@ -159,9 +159,9 @@ Attention moved toward data reliability and small developer tools.
 
 Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
 
-- **Framework migration** (Migration, 2025-02): Moved the web app to the next major version of its framework in one large change. _1 PR · 1 repo · 140 files · 6,500 lines_
-- **Support archived rules on mobile** (Feature, 2025-09 → 2025-10): Changes to cli-toolbox, storefront-api over 2025-09. _2 PRs · 2 repos · 14 files · 1,217 lines_
-- **Improve partial logs performance** (Feature, 2025-10 → 2025-12): Changes to dotfiles, data-pipeline over 2025-10. _2 PRs · 2 repos · 15 files · 851 lines_
+- **Add saved alerts** (Infrastructure, 2025-04 → 2025-07): Changes to data-pipeline, design-system over 2025-04. _3 PRs · 2 repos · 21 files · 1,136 lines_
+- **Add pending points** (Feature, 2025-05 → 2025-06): Changes to data-pipeline, storefront-api over 2025-05. _3 PRs · 2 repos · 25 files · 1,030 lines_
+- **cli-toolbox** (New project, 2025-03 → 2026-10): Changes to cli-toolbox over 2025-03. _10 PRs · 1 repo · 10,617 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
@@ -204,9 +204,9 @@ The storefront became the main focus again, supported by the design system and d
 
 Major work (scope and effort signals detected from git data. they are not a measure of value or impact.):
 
+- **Refactor expired alerts** (Infrastructure, 2026-05 → 2026-06): Changes to design-system, payments-service over 2026-05. _2 PRs · 2 repos · 20 files · 761 lines_
 - **shared coupons: handle edge cases** (Feature, 2026-01): Changes to infra-config, payments-service over 2026-01. _2 PRs · 2 repos · 24 files · 874 lines_
 - **Add custom labels** (Feature, 2026-06 → 2026-08): Changes to data-pipeline, infra-config over 2026-06. _2 PRs · 2 repos · 13 files · 335 lines_
-- **shared reminders: handle edge cases** (Feature, 2026-10 → 2026-11): Changes to design-system over 2026-10. _2 PRs · 1 repo · 26 files · 780 lines_
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|

@@ -329,6 +329,18 @@ class NameRuleTests(Base):
         self.assertEqual(names_mod.find_names("An api and docs for the web", rules), [])
         self.assertTrue(names_mod.find_names("work for acme", rules))
 
+    def test_third_party_public_projects_are_technology_names_not_blocked(self):
+        inputs = copy.deepcopy(self.inputs)
+        inputs.repos["thirdparty/widgetkit"] = {"private": False}   # an owner with only public repositories
+        inputs.repos["acme/api"] = {"private": True}                # an owner that holds a private repository
+        inputs.repos["acme/openlib"] = {"private": False}           # public, but under that owner
+        inputs.repos[self.inputs.login + "/mytool"] = {"private": False}   # the user's own public repository
+        rules = names_mod.name_rules(inputs, "generalised")
+        self.assertEqual(names_mod.find_names("built with widgetkit by thirdparty", rules), [])
+        self.assertTrue(names_mod.find_names("the openlib package", rules))
+        self.assertTrue(names_mod.find_names("work for acme", rules))
+        self.assertTrue(names_mod.find_names("my mytool project", rules))
+
     def test_own_login_is_not_a_blocked_owner(self):
         rules = names_mod.name_rules(self.inputs, "generalised")
         self.assertEqual(names_mod.find_names("the sample-dev account", rules), [])
