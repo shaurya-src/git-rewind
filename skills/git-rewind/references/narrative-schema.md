@@ -23,6 +23,14 @@ Everything is optional except `version`; whatever is missing falls back to plain
 }
 ```
 
+## Template and example
+- `rewind.py narrative-template` writes `narrative.template.json`: every year of the window with empty fields, plus
+  `_allowed_evidence` with the exact repo names and PR ids that validate. Fill the blanks and save it as
+  `narrative.json`. Keys that start with an underscore are ignored by the validator and the renderer.
+- `narrative-example.json` (next to this file) is a complete, valid narrative for the fictional demo data. Copy its
+  shape and tone, never its content.
+- `narrative-check` explains every problem with the fix (exact limits, the closest valid evidence names).
+
 ## Rules the validator enforces
 - `version` is `1`. `arc` has at most 4 items of at most 30 characters.
 - Each year key must be a year inside the collected window. `highlights` has 2 to 5 items, each with `text` and at
