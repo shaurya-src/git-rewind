@@ -1,0 +1,124 @@
+{
+ "arc": [
+  "Flutter mobile",
+  "Go services",
+  "TypeScript web",
+  "Python data"
+ ],
+ "patterns": [
+  {
+   "evidence": [
+    "example-org/storefront-web"
+   ],
+   "text": "Review work grows steadily as the team and codebase expand."
+  }
+ ],
+ "repos": {
+  "example-org/design-system": "Shared accessible UI component library.",
+  "example-org/mobile-app": "Flutter mobile client for the storefront.",
+  "example-org/storefront-api": "Go REST API for orders, inventory and pricing.",
+  "example-org/storefront-web": "Customer-facing web storefront: catalog, cart and checkout."
+ },
+ "summary": "A fictional five-year arc: from mobile app work to full-stack ownership of a storefront, then shared UI and data tooling.",
+ "version": 1,
+ "years": {
+  "2022": {
+   "highlights": [
+    {
+     "evidence": [
+      "example-org/mobile-app"
+     ],
+     "text": "Built most of the Flutter mobile client: onboarding, offline cache and push notifications."
+    },
+    {
+     "evidence": [
+      "example-org/storefront-web",
+      "example-org/storefront-api"
+     ],
+     "text": "Started the storefront web app and the Go API behind it."
+    },
+    {
+     "evidence": [
+      "demo-user/advent-of-code",
+      "demo-user/learn-rust"
+     ],
+     "text": "Worked through Advent of Code and early Rust exercises on the side."
+    }
+   ],
+   "narrative": "The year centred on the mobile client while the storefront web app and its Go API got off the ground.",
+   "theme": "Mobile app and first services"
+  },
+  "2023": {
+   "highlights": [
+    {
+     "evidence": [
+      "example-org/payments-service"
+     ],
+     "text": "Launched the payments service with refunds and idempotency keys."
+    },
+    {
+     "evidence": [
+      "example-org/infra-config"
+     ],
+     "text": "Introduced infrastructure as code for staging and alerting."
+    }
+   ],
+   "narrative": "Work widened from features to the plumbing around them: payments, deployment and monitoring.",
+   "theme": "Payments and infrastructure"
+  },
+  "2024": {
+   "highlights": [
+    {
+     "evidence": [
+      "example-org/design-system"
+     ],
+     "text": "Created the shared design system with accessible components and tokens."
+    },
+    {
+     "evidence": [
+      "demo-user/budget-tracker"
+     ],
+     "text": "Shipped a personal budgeting app in Svelte."
+    }
+   ],
+   "narrative": "A component library unified the web and mobile look; a side project explored local-first apps.",
+   "theme": "Shared design system"
+  },
+  "2025": {
+   "highlights": [
+    {
+     "evidence": [
+      "example-org/data-pipeline"
+     ],
+     "text": "Stood up nightly analytics jobs with schema checks and alerts."
+    },
+    {
+     "evidence": [
+      "demo-user/cli-toolbox"
+     ],
+     "text": "Published small Go command-line utilities."
+    }
+   ],
+   "narrative": "Attention moved toward data reliability and small developer tools.",
+   "theme": "Data and tooling"
+  },
+  "2026": {
+   "highlights": [
+    {
+     "evidence": [
+      "example-org/storefront-web"
+     ],
+     "text": "Kept investing in the storefront web app: filters, history and analytics events."
+    },
+    {
+     "evidence": [
+      "example-org/design-system"
+     ],
+     "text": "Maintained the shared design system as the main consumer."
+    }
+   ],
+   "narrative": "The storefront became the main focus again, supported by the design system and data pipeline.",
+   "theme": "Storefront polish"
+  }
+ }
+}
