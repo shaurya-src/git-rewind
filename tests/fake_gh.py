@@ -24,7 +24,11 @@ COMMITS = {
 META = {"demo-user/alpha": False, "example-org/beta": True, "example-org/gamma": True, "external-org/lib": False}
 PRS = [("demo-user/alpha", 1, "Add parser", "2026-05-10T09:00:00Z", True, "MERGED"),
        ("example-org/beta", 2, "Add endpoint with tests", "2026-06-02T09:00:00Z", False, "OPEN")]
-REVIEWS = [("example-org/beta", 9, "Teammate change", "2026-06-05T09:00:00Z", False, "MERGED")]
+# (repo, number, title, created, author, author type, reviewed_at, review state)
+REVIEWS = [("example-org/beta", 9, "Teammate change", "2026-06-01T09:00:00Z", "teammate-a", "User", "2026-06-05T09:00:00Z", "APPROVED"),
+           ("example-org/beta", 9, "Teammate change", "2026-06-01T09:00:00Z", "teammate-a", "User", "2026-06-07T09:00:00Z", "COMMENTED"),
+           ("example-org/beta", 11, "Bump lib from 1.0.0 to 1.1.0", "2026-06-19T09:00:00Z", "dependabot", "Bot", "2026-06-20T09:00:00Z", "APPROVED"),
+           ("example-org/beta", 12, "Own PR", "2026-06-02T09:00:00Z", "demo-user", "User", "2026-06-03T09:00:00Z", "COMMENTED")]
 ISSUES = [("demo-user/alpha", 3, "Parser crashes on empty input", "2026-05-12T09:00:00Z", False, "CLOSED")]
 
 
@@ -38,10 +42,18 @@ def repo_obj(name):
 
 def node(row, is_pr):
     repo, num, title, created, merged, state = row
-    n = {"number": num, "title": title, "state": state, "createdAt": created, "closedAt": None, "url": f"https://example.com/{repo}/{num}",
+    n = {"author": {"login": "demo-user", "__typename": "User"}, "number": num, "title": title, "state": state, "createdAt": created, "closedAt": None, "url": f"https://example.com/{repo}/{num}",
          "bodyText": "synthetic body", "repository": {"nameWithOwner": repo, "isPrivate": META[repo]}}
     if is_pr:
         n.update({"merged": merged, "mergedAt": created if merged else None, "additions": 5, "deletions": 1, "changedFiles": 1})
+    return n
+
+
+def review_node(key, events):
+    repo, num, title, created, author, atype = key
+    n = node((repo, num, title, created, True, "MERGED"), True)
+    n["author"] = {"login": author, "__typename": atype}
+    n["reviews"] = {"nodes": events}
     return n
 
 
@@ -76,13 +88,21 @@ elif args[:3] == ["api", "graphql", "--input"]:
     else:  # search
         qs = v["q"]
         a, b = re.search(r"created:(\S+)\.\.(\S+)", qs).groups()
-        src = PRS if "is:pr" in qs and "author:" in qs and "reviewed-by" not in qs else REVIEWS if "reviewed-by" in qs else ISSUES
-        rows = [r for r in src if a <= r[3][:10] <= b]
-        if "__typename" in q:
+        if "reviewed-by:" in qs:
+            by_pr = {}
+            for repo, num, title, created, author, atype, at, st in REVIEWS:
+                if a <= created[:10] <= b:
+                    by_pr.setdefault((repo, num, title, created, author, atype), []).append({"submittedAt": at, "state": st})
+            rows = list(by_pr)
+            src = None
+        else:
+            src = PRS if "is:pr" in qs else ISSUES
+            rows = [r for r in src if a <= r[3][:10] <= b]
+        if "nodes" not in q:
             out({"data": {"search": {"issueCount": len(rows)}}})
         else:
             out({"data": {"search": {"issueCount": len(rows), "pageInfo": {"hasNextPage": False, "endCursor": None},
-                                     "nodes": [node(r, "is:pr" in qs) for r in rows]}}})
+                                     "nodes": [review_node(r, by_pr[r]) if src is None else node(r, "is:pr" in qs) for r in rows]}}})
 else:
     sys.stderr.write("fake gh: unsupported " + " ".join(args))
     sys.exit(1)

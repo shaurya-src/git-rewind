@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, doctor, ghapi, narrative, sample
+from . import aggregate, collect as collect_mod, compare as compare_mod, doctor, ghapi, narrative, sample
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -93,6 +93,9 @@ def cmd_aggregate(args):
     print(f"stats.json written: {t['commits']:,} commits, {t['prs_opened']:,} PRs, {t['reviews']:,} reviews, "
           f"{t['repos_committed']} repos, years {stats['year_list'][0]}-{stats['year_list'][-1]}")
     print(f"digest/ written (redacted={privacy['redacted']}). Run `privacy` before reading it with an agent.")
+    notice = aggregate.schema_notice(stats["meta"]["raw_schema"])
+    if notice:
+        print(f"note: {notice}")
     return 0
 
 
@@ -113,9 +116,13 @@ def _load_stats(data_dir):
 
 def cmd_narrative_check(args):
     stats = _load_stats(args.dir)
-    narr = narrative.load(args.dir)
+    try:
+        narr = narrative.load(args.dir)
+    except narrative.NarrativeFormatError as e:
+        print(f"error: {e}")
+        return 1
     if narr is None:
-        print("No narrative.json found.")
+        print(f"No narrative.json found at {narrative.path(args.dir)}. Run `narrative-template` for a file to fill in.")
         return 1
     index = read_json(os.path.join(args.dir, "digest", "index.json"))
     errors, warnings = narrative.validate(narr, stats, index)
@@ -123,15 +130,31 @@ def cmd_narrative_check(args):
         print(f"warning: {w}")
     for e in errors:
         print(f"error: {e}")
-    print("narrative.json is valid." if not errors else f"{len(errors)} error(s): fix narrative.json and run this check again.")
+    print("narrative.json is valid." if not errors else f"{len(errors)} error(s): fix narrative.json as described above and run this check again.")
     return 1 if errors else 0
+
+
+def cmd_narrative_template(args):
+    stats = _load_stats(args.dir)
+    index = read_json(os.path.join(args.dir, "digest", "index.json"))
+    if not index:
+        raise SystemExit("No digest yet: run `aggregate` first.")
+    with open(narrative.template_path(args.dir), "w", encoding="utf-8") as f:  # keep the intended key order
+        json.dump(narrative.template(stats, index), f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print(f"Wrote {narrative.template_path(args.dir)}: fill in the blanks and save it as narrative.json, "
+          "then run `narrative-check`.")
+    return 0
 
 
 def cmd_render(args):
     stats = _load_stats(args.dir)
     narr = None
     if not args.no_narrative:
-        narr = narrative.load(args.dir)
+        try:
+            narr = narrative.load(args.dir)
+        except narrative.NarrativeFormatError as e:
+            raise SystemExit(f"error: {e} Or render with --no-narrative.")
         if narr is not None:
             errors, _ = narrative.validate(narr, stats, read_json(os.path.join(args.dir, "digest", "index.json")))
             if errors:
@@ -161,6 +184,18 @@ def cmd_render(args):
             os.remove(html_path)
     print("Wrote:\n" + "\n".join(f"  {w}" for w in written))
     print("narrative: " + ("included" if narr else "not included (statistics and charts only)"))
+    return 0
+
+
+def cmd_compare(args):
+    md, stem = compare_mod.build(_load_stats(args.dir), args.a, args.b)
+    out = os.path.join(args.dir, "report")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, stem + ".md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(md)
+    print(md)
+    print(f"Wrote {path}")
     return 0
 
 
@@ -231,6 +266,9 @@ def build_parser():
     sp = sub.add_parser("narrative-check", help="validate narrative.json")
     common(sp)
     sp.set_defaults(fn=cmd_narrative_check)
+    sp = sub.add_parser("narrative-template", help="write narrative.template.json: every year with blank fields and the allowed evidence")
+    common(sp)
+    sp.set_defaults(fn=cmd_narrative_template)
     for name, fn, hlp in (("render", cmd_render, "build report.html / report.md / report.pdf"),
                           ("demo", cmd_demo, "render a report from built-in synthetic data")):
         sp = sub.add_parser(name, help=hlp)
@@ -239,6 +277,11 @@ def build_parser():
         sp.add_argument("--no-narrative", action="store_true", help="ignore narrative.json")
         sp.add_argument("--keep-html", action="store_true")
         sp.set_defaults(fn=fn)
+    sp = sub.add_parser("compare", help="compare two years (or ranges like 2022..2023) from stats.json")
+    common(sp)
+    sp.add_argument("--a", required=True, help="first period: YYYY or YYYY..YYYY")
+    sp.add_argument("--b", required=True, help="second period: YYYY or YYYY..YYYY")
+    sp.set_defaults(fn=cmd_compare)
     sp = sub.add_parser("all", help="doctor, collect, aggregate, render (statistics only, no narrative)")
     common(sp); window(sp)
     sp.add_argument("--force", action="store_true")

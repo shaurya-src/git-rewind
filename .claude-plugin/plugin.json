@@ -1,6 +1,6 @@
 {
   "name": "git-rewind",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Multi-year work report from your own GitHub activity: statistics, charts, an agent-written narrative and a PDF.",
   "author": { "name": "shaurya-src" },
   "homepage": "https://github.com/shaurya-src/git-rewind",

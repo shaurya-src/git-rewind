@@ -14,6 +14,13 @@ API keys.
 
 _Screenshots use synthetic data for a fictional developer. See [`examples/sample-report`](examples/sample-report)._
 
+## What is new in 0.2.0
+- Reviews are dated by **when you reviewed**, and count toward active days; bot and dependency-bump PRs are flagged and
+  kept out of the narrative. These change some numbers compared with 0.1.x ([changelog](CHANGELOG.md)).
+- `compare --a 2024 --b 2025`: a deltas table between two years (or ranges) from `stats.json`.
+- An agent-neutral skill, a narrative template and example for weaker models, and a
+  [compatibility table](docs/compatibility.md) with a harness to test other agents.
+
 ## What you get
 
 - **Glimpse first:** contribution heatmap, commits per year, authored vs reviewed PRs, tech mix, project timeline, top repos.
@@ -30,7 +37,8 @@ _Screenshots use synthetic data for a fictional developer. See [`examples/sample
 /plugin install git-rewind@git-rewind
 ```
 
-Or copy the skill manually: `cp -r skills/git-rewind ~/.claude/skills/`.
+Or copy the skill manually: `cp -r skills/git-rewind ~/.claude/skills/`. Other agents: see
+[`docs/compatibility.md`](docs/compatibility.md) for install paths and what has actually been tested.
 
 Requirements: [`gh`](https://cli.github.com) logged in (`gh auth login`; for private repos the token needs the `repo`
 scope), Python 3.9+, and optionally Chrome, Chromium or Edge for the PDF. No Python packages to install.
@@ -59,6 +67,8 @@ python3 skills/git-rewind/scripts/rewind.py collect --years 5 --background
 python3 skills/git-rewind/scripts/rewind.py aggregate [--redact]
 python3 skills/git-rewind/scripts/rewind.py render                       # statistics and charts, no narrative
 python3 skills/git-rewind/scripts/rewind.py refresh                      # later: fetch only what changed
+python3 skills/git-rewind/scripts/rewind.py narrative-template           # blanks and allowed evidence for the narrative
+python3 skills/git-rewind/scripts/rewind.py compare --a 2024 --b 2025    # deltas; years or YYYY..YYYY ranges
 ```
 
 Without an agent you get the full statistical report; the agent adds the narrative.
@@ -85,7 +95,9 @@ Details: [`skills/git-rewind/references/privacy.md`](skills/git-rewind/reference
 - Default-branch commits only; merge commits are included. Unmerged branches, deleted or inaccessible repos and
   commits under unlinked emails are not captured. Empty repos and repos blocked by SSO are listed as skipped.
 - PDF needs a Chromium-family browser; HTML and Markdown always work.
-- Tested with Claude Code. The skill follows the open Agent Skills format, but other agents are not yet verified.
+- Tested with Claude Code only. The skill follows the open Agent Skills format and is written without agent-specific
+  tool names, but other agents are not yet verified; see [`docs/compatibility.md`](docs/compatibility.md).
+- Reviews are dated by review time, but a PR you reviewed more than 50 times counts only its first 50 reviews.
 
 ## Development
 
@@ -93,7 +105,8 @@ Details: [`skills/git-rewind/references/privacy.md`](skills/git-rewind/reference
 python3 -m unittest discover -s tests -v
 ```
 
-Tests run offline (a fake `gh`, synthetic data). See [CONTRIBUTING.md](CONTRIBUTING.md). Planned work lives on the
-`docs/v2-plan` branch.
+Tests run offline (a fake `gh`, synthetic data). See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+To try another agent on the synthetic demo data, see [`tests/agent_matrix/`](tests/agent_matrix/README.md). Planned work
+lives on the `docs/v2-plan` branch.
 
 MIT licensed.

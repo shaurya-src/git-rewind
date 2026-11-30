@@ -8,12 +8,12 @@ A fictional five-year arc: from mobile app work to full-stack ownership of a sto
 
 | Year | Commits | Lines +/− | PRs authored | PRs merged | PRs reviewed | Issues | Active days |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| 2022 | 981 | +57,347 / −24,028 | 120 | 109 | 3 | 1 | 278 |
-| 2023 | 1,122 | +67,400 / −27,106 | 177 | 154 | 20 | 0 | 293 |
-| 2024 | 1,287 | +77,736 / −33,366 | 189 | 162 | 48 | 0 | 302 |
-| 2025 | 1,152 | +110,606 / −28,890 | 182 | 144 | 78 | 0 | 300 |
-| 2026 | 984 | +52,692 / −21,317 | 137 | 124 | 76 | 0 | 270 |
-| **Total** | **5,526** | +365,781 / −134,707 | **805** | 693 | **225** | 1 | 1443 |
+| 2022 | 981 | +57,347 / −24,028 | 128 | 117 | 4 | 1 | 279 |
+| 2023 | 1,122 | +67,400 / −27,106 | 189 | 166 | 24 | 0 | 298 |
+| 2024 | 1,287 | +77,736 / −33,366 | 207 | 180 | 52 | 0 | 309 |
+| 2025 | 1,152 | +110,606 / −28,890 | 196 | 158 | 88 | 0 | 312 |
+| 2026 | 984 | +52,692 / −21,317 | 148 | 135 | 82 | 0 | 279 |
+| **Total** | **5,526** | +365,781 / −134,707 | **868** | 756 | **250** | 1 | 1477 |
 
 ## 2022: Mobile app and first services
 
@@ -23,13 +23,13 @@ The year centred on the mobile client while the storefront web app and its Go AP
 - Started the storefront web app and the Go API behind it. (`example-org/storefront-web`, `example-org/storefront-api`)
 - Worked through Advent of Code and early Rust exercises on the side. (`demo-user/advent-of-code`, `demo-user/learn-rust`)
 
-**981** commits (112 merges) · **120** PRs (109 merged) · **3** reviews · 278 active days · longest streak 13
+**981** commits (112 merges) · **128** PRs (117 merged) · **4** reviews · 279 active days · longest streak 13 · of which bot/dependency-bump: 8 PRs, 1 reviews
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
 | `example-org/mobile-app` | 592 | +37,151 / −16,130 | 48 | 1 | Flutter mobile client for the storefront. |
-| `example-org/storefront-web` | 166 | +8,995 / −3,519 | 50 | 1 | Customer-facing web storefront: catalog, cart and checkout. |
-| `example-org/storefront-api` | 140 | +6,969 / −2,762 | 21 | 1 | Go REST API for orders, inventory and pricing. |
+| `example-org/storefront-web` | 166 | +8,995 / −3,519 | 54 | 2 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/storefront-api` | 140 | +6,969 / −2,762 | 25 | 1 | Go REST API for orders, inventory and pricing. |
 | `demo-user/learn-rust` | 36 | +1,496 / −536 | 0 | 0 | Rust exercises. |
 | `demo-user/dotfiles` | 31 | +2,128 / −804 | 1 | 0 | Personal dev environment setup. |
 | `demo-user/old-prototype` | 10 | +390 / −197 | 0 | 0 | Abandoned prototype. |
@@ -50,7 +50,7 @@ Notable pull requests:
 - 2022-11-04 `example-org/storefront-web` #42 Improve analytics events performance
 - 2022-11-09 `example-org/storefront-api` #17 Improve inventory sync performance
 
-Most reviews: `example-org/mobile-app` (1), `example-org/storefront-api` (1), `example-org/storefront-web` (1)
+Most reviews: `example-org/storefront-web` (2), `example-org/mobile-app` (1), `example-org/storefront-api` (1)
 
 
 ## 2023: Payments and infrastructure
@@ -60,13 +60,13 @@ Work widened from features to the plumbing around them: payments, deployment and
 - Launched the payments service with refunds and idempotency keys. (`example-org/payments-service`)
 - Introduced infrastructure as code for staging and alerting. (`example-org/infra-config`)
 
-**1,122** commits (98 merges) · **177** PRs (154 merged) · **20** reviews · 293 active days · longest streak 24
+**1,122** commits (98 merges) · **189** PRs (166 merged) · **24** reviews · 298 active days · longest streak 24 · of which bot/dependency-bump: 12 PRs, 4 reviews
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
 | `example-org/mobile-app` | 486 | +29,910 / −10,734 | 48 | 2 | Flutter mobile client for the storefront. |
-| `example-org/storefront-api` | 235 | +15,611 / −7,064 | 36 | 6 | Go REST API for orders, inventory and pricing. |
-| `example-org/storefront-web` | 196 | +9,694 / −4,100 | 60 | 6 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/storefront-api` | 235 | +15,611 / −7,064 | 40 | 7 | Go REST API for orders, inventory and pricing. |
+| `example-org/storefront-web` | 196 | +9,694 / −4,100 | 68 | 9 | Customer-facing web storefront: catalog, cart and checkout. |
 | `example-org/payments-service` | 111 | +6,961 / −3,048 | 22 | 3 | Payment provider integration. |
 | `example-org/infra-config` | 38 | +2,417 / −1,040 | 9 | 3 | Infrastructure as code. |
 | `demo-user/dotfiles` | 36 | +2,036 / −813 | 2 | 0 | Personal dev environment setup. |
@@ -87,7 +87,7 @@ Notable pull requests:
 - 2023-10-09 `example-org/storefront-api` #50 Improve webhook retries performance
 - 2023-10-18 `example-org/payments-service` #18 idempotency keys: handle edge cases
 
-Most reviews: `example-org/storefront-api` (6), `example-org/storefront-web` (6), `example-org/infra-config` (3), `example-org/payments-service` (3), `example-org/mobile-app` (2)
+Most reviews: `example-org/storefront-web` (9), `example-org/storefront-api` (7), `example-org/infra-config` (3), `example-org/payments-service` (3), `example-org/mobile-app` (2)
 
 
 ## 2024: Shared design system
@@ -97,15 +97,15 @@ A component library unified the web and mobile look; a side project explored loc
 - Created the shared design system with accessible components and tokens. (`example-org/design-system`)
 - Shipped a personal budgeting app in Svelte. (`demo-user/budget-tracker`)
 
-**1,287** commits (118 merges) · **189** PRs (162 merged) · **48** reviews · 302 active days · longest streak 20
+**1,287** commits (118 merges) · **207** PRs (180 merged) · **52** reviews · 309 active days · longest streak 24 · of which bot/dependency-bump: 18 PRs, 4 reviews
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
-| `example-org/storefront-api` | 279 | +16,191 / −7,070 | 36 | 6 | Go REST API for orders, inventory and pricing. |
+| `example-org/storefront-api` | 279 | +16,191 / −7,070 | 43 | 9 | Go REST API for orders, inventory and pricing. |
 | `example-org/mobile-app` | 258 | +13,986 / −5,952 | 24 | 2 | Flutter mobile client for the storefront. |
-| `example-org/storefront-web` | 247 | +15,553 / −6,264 | 60 | 15 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/storefront-web` | 247 | +15,553 / −6,264 | 67 | 16 | Customer-facing web storefront: catalog, cart and checkout. |
 | `example-org/payments-service` | 161 | +10,834 / −4,673 | 24 | 6 | Payment provider integration. |
-| `example-org/design-system` | 156 | +9,796 / −4,676 | 27 | 5 | Shared accessible UI component library. |
+| `example-org/design-system` | 156 | +9,796 / −4,676 | 31 | 5 | Shared accessible UI component library. |
 | `demo-user/budget-tracker` | 89 | +5,304 / −2,014 | 6 | 0 | Small budgeting web app. |
 | `example-org/infra-config` | 58 | +3,620 / −1,775 | 12 | 14 | Infrastructure as code. |
 | `demo-user/dotfiles` | 39 | +2,452 / −942 | 0 | 0 | Personal dev environment setup. |
@@ -125,7 +125,7 @@ Notable pull requests:
 - 2024-11-27 `example-org/payments-service` #43 Support provider timeouts on mobile
 - 2024-12-09 `example-org/infra-config` #21 Support alert thresholds on mobile
 
-Most reviews: `example-org/storefront-web` (15), `example-org/infra-config` (14), `example-org/payments-service` (6), `example-org/storefront-api` (6), `example-org/design-system` (5)
+Most reviews: `example-org/storefront-web` (16), `example-org/infra-config` (14), `example-org/storefront-api` (9), `example-org/payments-service` (6), `example-org/design-system` (5)
 
 
 ## 2025: Data and tooling
@@ -135,14 +135,14 @@ Attention moved toward data reliability and small developer tools.
 - Stood up nightly analytics jobs with schema checks and alerts. (`example-org/data-pipeline`)
 - Published small Go command-line utilities. (`demo-user/cli-toolbox`)
 
-**1,152** commits (133 merges) · **182** PRs (144 merged) · **78** reviews · 300 active days · longest streak 26
+**1,152** commits (133 merges) · **196** PRs (158 merged) · **88** reviews · 312 active days · longest streak 33 · of which bot/dependency-bump: 14 PRs, 10 reviews
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
-| `example-org/storefront-web` | 313 | +16,491 / −6,391 | 60 | 15 | Customer-facing web storefront: catalog, cart and checkout. |
-| `example-org/storefront-api` | 180 | +10,155 / −4,088 | 27 | 13 | Go REST API for orders, inventory and pricing. |
-| `example-org/data-pipeline` | 178 | +11,348 / −4,840 | 24 | 11 | Nightly analytics jobs. |
-| `example-org/design-system` | 170 | +12,803 / −5,695 | 26 | 13 | Shared accessible UI component library. |
+| `example-org/storefront-web` | 313 | +16,491 / −6,391 | 64 | 19 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/storefront-api` | 180 | +10,155 / −4,088 | 31 | 13 | Go REST API for orders, inventory and pricing. |
+| `example-org/data-pipeline` | 178 | +11,348 / −4,840 | 27 | 12 | Nightly analytics jobs. |
+| `example-org/design-system` | 170 | +12,803 / −5,695 | 29 | 18 | Shared accessible UI component library. |
 | `example-org/payments-service` | 136 | +8,086 / −3,002 | 24 | 10 | Payment provider integration. |
 | `demo-user/cli-toolbox` | 57 | +3,558 / −1,520 | 6 | 0 | Small command-line utilities. |
 | `example-org/infra-config` | 44 | +43,934 / −1,306 ⚠ | 12 | 16 | Infrastructure as code. |
@@ -164,7 +164,7 @@ Notable pull requests:
 - 2025-10-17 `example-org/data-pipeline` #20 Improve partition pruning performance
 - 2025-12-03 `example-org/payments-service` #69 Support settlement report on mobile
 
-Most reviews: `example-org/infra-config` (16), `example-org/storefront-web` (15), `example-org/design-system` (13), `example-org/storefront-api` (13), `example-org/data-pipeline` (11)
+Most reviews: `example-org/storefront-web` (19), `example-org/design-system` (18), `example-org/infra-config` (16), `example-org/storefront-api` (13), `example-org/data-pipeline` (12)
 
 
 ## 2026: Storefront polish
@@ -174,13 +174,13 @@ The storefront became the main focus again, supported by the design system and d
 - Kept investing in the storefront web app: filters, history and analytics events. (`example-org/storefront-web`)
 - Maintained the shared design system as the main consumer. (`example-org/design-system`)
 
-**984** commits (97 merges) · **137** PRs (124 merged) · **76** reviews · 270 active days · longest streak 26
+**984** commits (97 merges) · **148** PRs (135 merged) · **82** reviews · 279 active days · longest streak 27 · of which bot/dependency-bump: 11 PRs, 6 reviews
 
 | Repository | Commits | Lines +/− | PRs | Reviews | What it is |
 |---|--:|--:|--:|--:|---|
-| `example-org/storefront-web` | 427 | +24,755 / −10,485 | 55 | 14 | Customer-facing web storefront: catalog, cart and checkout. |
-| `example-org/design-system` | 173 | +8,190 / −2,988 | 29 | 15 | Shared accessible UI component library. |
-| `example-org/data-pipeline` | 159 | +6,988 / −2,582 | 22 | 19 | Nightly analytics jobs. |
+| `example-org/storefront-web` | 427 | +24,755 / −10,485 | 56 | 17 | Customer-facing web storefront: catalog, cart and checkout. |
+| `example-org/design-system` | 173 | +8,190 / −2,988 | 35 | 15 | Shared accessible UI component library. |
+| `example-org/data-pipeline` | 159 | +6,988 / −2,582 | 26 | 22 | Nightly analytics jobs. |
 | `example-org/payments-service` | 73 | +3,960 / −1,693 | 12 | 12 | Payment provider integration. |
 | `demo-user/cli-toolbox` | 61 | +3,933 / −1,606 | 4 | 0 | Small command-line utilities. |
 | `example-org/infra-config` | 54 | +3,067 / −1,354 | 11 | 16 | Infrastructure as code. |
@@ -201,12 +201,13 @@ Notable pull requests:
 - 2026-09-19 `example-org/infra-config` #42 secrets rotation: handle edge cases
 - 2026-10-10 `example-org/infra-config` #43 queue autoscaling: handle edge cases
 
-Most reviews: `example-org/data-pipeline` (19), `example-org/infra-config` (16), `example-org/design-system` (15), `example-org/storefront-web` (14), `example-org/payments-service` (12)
+Most reviews: `example-org/data-pipeline` (22), `example-org/storefront-web` (17), `example-org/infra-config` (16), `example-org/design-system` (15), `example-org/payments-service` (12)
 
 ## Limits
 
 - Commits are those you authored on default branches; merge commits are included.
 - Lines +/− include bulk or generated changes (⚠ marks repositories dominated by them).
 - Not captured: unmerged branches, deleted or inaccessible repositories, commits under an unlinked email.
+- Reviews are counted once per year by the date of your review; bot and dependency-bump PRs are included in totals but left out of notable pull requests.
 - Counts show activity, not impact or quality.
 - Skipped: 1 empty and 0 unreadable (permissions or SSO) repositories.
