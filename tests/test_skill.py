@@ -52,6 +52,16 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(plugin["version"], __version__)
         self.assertIn(f'version: "{__version__}"', self.frontmatter()[1])
 
+    def test_plugin_icon_meets_listing_requirements(self):
+        import struct
+        with open(os.path.join(ROOT, ".claude-plugin", "icon.png"), "rb") as f:
+            data = f.read()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        w, h = struct.unpack(">II", data[16:24])
+        self.assertEqual(w, h)
+        self.assertTrue(512 <= w <= 2048, w)
+        self.assertLess(len(data), 2 * 1024 * 1024)
+
     def test_cli_demo_end_to_end(self):
         with tempfile.TemporaryDirectory() as d:
             r = subprocess.run([sys.executable, os.path.join(SKILL_DIR, "scripts", "rewind.py"), "demo", "--dir", d, "--format", "html,md"],
