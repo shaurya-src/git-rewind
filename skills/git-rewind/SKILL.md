@@ -43,6 +43,7 @@ one; otherwise ask them as a short numbered list in a single message and wait fo
 - **Private work:** include private repositories (names and commit messages will be visible to you in the
   narrative step); **redact** them (anonymised as `private-repo-NN`, no free text); or **public only**.
 - **Narrative:** write one from the digest (recommended), or statistics and charts only.
+- **Major work:** also detect and describe the biggest pieces of work (recommended with the narrative), or skip it.
 - **Extra commit emails** to match, if they commit under an address not linked to their GitHub account (optional).
 
 ### 3. Plan, then confirm scope
@@ -89,6 +90,18 @@ Rules for the content:
 Then run `narrative-check`; each error says exactly what to change. Fix every error and re-run until it prints
 "valid". Always copy evidence names character for character from `_allowed_evidence`; never shorten or invent them.
 
+### 6b. Major work (if the user chose it)
+Detect, let the user confirm, then describe. Read `references/highlights.md` first.
+1. `highlights detect` (works offline on the collected data; prints counts only).
+2. `highlights list` shows the ranked candidates, including PR titles, so run it only after the privacy gate. Show them to
+   the user and ask whether to accept all or to keep, drop, merge or rename some. Accepting all is a valid answer.
+3. `highlights confirm --accept-all` (or `--keep`, `--drop`, `--merge A,B`, `--rename ID=NAME`).
+4. `highlights template`, then read `git-rewind-data/digest/highlights.json` and fill `git-rewind-data/highlights/described.json`:
+   per item a `name`, a `summary` and optionally `your_role`, citing `evidence` from that item. State only what the evidence
+   shows. Never state impact, outcomes, percentages or numbers that are not in the evidence; impact is something only the
+   user can supply, and it does not belong in this report.
+5. `highlights check` until it prints "valid", then `highlights build`. `render` includes the section automatically.
+
 ### 7. Render and hand over
 Run `render` (formats `html,md,pdf` by default; `--no-narrative` if skipped). Report the file paths under
 `git-rewind-data/report/`. Give a short summary of the results in your own words (a few lines), mention the
@@ -108,7 +121,7 @@ needed if the privacy choice changes.
 
 ## Command reference
 `doctor` · `collect [--plan] [--years N | --since D --until D] [--orgs ..] [--exclude ..] [--public-only] [--email ..] [--background] [--force]`
-· `status` · `refresh` · `aggregate [--redact]` · `privacy` · `narrative-template` · `narrative-check`
+· `status` · `refresh` · `aggregate [--redact]` · `privacy` · `highlights detect|list|confirm|template|check|build` · `narrative-template` · `narrative-check`
 · `render [--format html,md,pdf] [--no-narrative]` · `compare --a YEAR --b YEAR`
 · `all` (doctor, collect, aggregate, render without narrative) · `demo`. Every command takes `--dir` (default `./git-rewind-data`).
 

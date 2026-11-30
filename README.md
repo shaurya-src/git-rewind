@@ -28,6 +28,7 @@ _Screenshots use synthetic data for a fictional developer. See [`examples/sample
 - **Detail behind it:** per-year narrative, repository tables, notable PRs, review activity, repo glossary, methodology.
 - **Formats:** PDF, self-contained HTML, Markdown.
 - **Private and org work included** (your own `gh` login), with `--public-only` and `--redact` when you need them.
+- **Major work (optional):** detects the biggest pieces of work (feature clusters across repos, migrations, new projects) with evidence, lets you confirm or edit them, and adds them to the report. It shows scope and effort, never impact.
 - **Refreshable:** re-run later and only changed repos are re-fetched.
 
 ## Install (Claude Code)
