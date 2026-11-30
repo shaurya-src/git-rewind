@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from _path import SCRIPTS
-from wr import aggregate, cli, narrative, sample
+from wr import aggregate, cli, consent, narrative, sample
 from wr.util import read_json
 
 EXAMPLE = os.path.join(SCRIPTS, "..", "references", "narrative-example.json")
@@ -20,6 +20,7 @@ class NarrativeToolTests(unittest.TestCase):
         cls.dir = cls.tmp.name
         sample.generate(cls.dir)
         cls.stats, _ = aggregate.write_all(cls.dir)
+        consent.accept(cls.dir, 2)
         cls.index = read_json(os.path.join(cls.dir, "digest", "index.json"))
 
     @classmethod
@@ -77,6 +78,7 @@ class NarrativeToolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             sample.generate(d)
             aggregate.write_all(d)
+            consent.accept(d, 2)
             with open(os.path.join(d, "narrative.json"), "w") as f:
                 f.write('{"version": 1,}')
             buf = io.StringIO()
