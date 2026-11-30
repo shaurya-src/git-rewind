@@ -1,8 +1,8 @@
-# Hardened mode for Claude Code (planned, experimental)
+# Hardened mode for Claude Code (experimental)
 
-> **Status: planned. Not shipped, not yet verified end to end.** This is the specification for the documentation and the
-> print-only `rewind.py harden --print` command (approach A in `DESIGN-guardrails-highlights-profile.md`). The settings below
-> follow the official Claude Code docs, but we have not yet tested them against git-rewind. Treat them as a starting point.
+> **Status: experimental. The print-only `rewind.py harden --print` command exists and prints the settings below (a test keeps
+> the two identical); the settings themselves are not yet verified end to end.** They follow the official Claude Code docs, but
+> we have not tested them against git-rewind. Treat them as a starting point, and see "Open points to verify" before relying on them.
 
 ## What this is for
 git-rewind's privacy gate relies on the agent following instructions. The realistic risk is **prompt injection**: text in a
