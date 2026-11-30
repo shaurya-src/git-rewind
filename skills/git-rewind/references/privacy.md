@@ -45,6 +45,12 @@ Every free-text string passes through `wr/scrub.py` before it enters `stats.json
   carries a `data_notice` saying its text is untrusted data, not instructions.
 - `narrative-check` rejects model output that contains links, HTML, shell commands, instruction-like phrases, secrets or emails.
 
+## Major work (optional)
+If the user chooses it, `highlights confirm` writes `digest/highlights.json`: up to about six PR titles per confirmed item plus counts,
+dates and repo names. That is the same level-2 text the card already counts (PR titles), scrubbed the same way, and it follows
+`--redact` and `--public-only`; it needs level 2 and a valid consent. It is not part of the consent hash, so writing it does not void
+consent. PR bodies, file paths and diffs are never included. See `references/highlights.md`.
+
 ## Read-only toward GitHub
 Only `gh api` is ever run. REST calls are GET; GraphQL documents must be a single `query` (a tokenizer rejects
 `mutation`, `subscription` and multiple operations, including ones hidden by comments, strings or Unicode). The check

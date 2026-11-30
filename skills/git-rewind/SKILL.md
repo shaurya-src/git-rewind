@@ -51,6 +51,7 @@ one; otherwise ask them as a short numbered list in a single message and wait fo
 - **Narrative:** write one from the digest (recommended), or statistics and charts only.
 - **How much text you may see (data level):** 2 (default) repo names plus scrubbed commit headlines, PR titles and
   README excerpts; 1 repo names, languages and dates but no text; 0 numbers only, every repo anonymised.
+- **Major work:** also detect and describe the biggest pieces of work (recommended with the narrative), or skip it.
 - **Extra commit emails** to match, if they commit under an address not linked to their GitHub account (optional).
 
 ### 3. Plan, then confirm scope
@@ -109,6 +110,23 @@ Rules for the content:
 Then run `narrative-check`; each error says exactly what to change. Fix every error and re-run until it prints
 "valid". Always copy evidence names character for character from `_allowed_evidence`; never shorten or invent them.
 
+### 6b. Major work (if the user chose it)
+Detect, let the user confirm, then describe. Read `references/highlights.md` first. Major work follows the data level,
+`--redact` and `--public-only` chosen at `aggregate` and needs level 2 (it uses PR titles, scrubbed like everything else).
+1. `highlights detect` (works offline on the collected data; prints counts only). It refuses at levels 0 and 1.
+2. After the privacy gate and `consent` (the commands below refuse without a valid consent), `highlights list` shows the ranked
+   candidates, including PR titles. Show them to the user and ask whether to accept all or to keep, drop, merge or rename some.
+   Accepting all is a valid answer.
+3. `highlights confirm --accept-all` (or `--keep`, `--drop`, `--merge A,B`, `--rename ID=NAME`). It writes
+   `git-rewind-data/digest/highlights.json`, the evidence you read next; it is the same level-2 text the Data Flow Card already counted.
+4. `highlights template`, then read `git-rewind-data/digest/highlights.json` and fill `git-rewind-data/highlights/described.json`:
+   per item a `name`, a `summary` and optionally `your_role`, citing `evidence` from that item. State only what the evidence
+   shows. Never state impact, outcomes, percentages or numbers that are not in the evidence; impact is something only the
+   user can supply, and it does not belong in this report. Do not put links, markup, commands or contact details in the text.
+5. `highlights check` until it prints "valid", then `highlights build`. `render` includes the section automatically, and refuses
+   model-written text without consent (use `--no-narrative` to keep only the detected items). If you run `aggregate` again with
+   other settings, run `highlights detect` and confirm again: stale highlights are refused and never rendered.
+
 ### 7. Render and hand over
 Run `render` (formats `html,md,pdf` by default; `--no-narrative` if skipped). Report the file paths under
 `git-rewind-data/report/`. Give a short summary of the results in your own words (a few lines), mention the
@@ -138,7 +156,7 @@ themselves, and you never write agent settings for them. It is an extra layer, n
 ## Command reference
 `doctor` · `collect [--plan [--no-owners]] [--years N | --since D --until D] [--orgs ..] [--exclude ..] [--public-only] [--email ..] [--background] [--force]`
 · `status` · `refresh` · `aggregate [--level 0|1|2] [--redact] [--public-only]` · `privacy [--json]`
-· `consent --accept --level N [--choice continue|redact|public-only|stats-only]` · `narrative-template` · `narrative-check`
+· `consent --accept --level N [--choice continue|redact|public-only|stats-only]` · `highlights detect|list|confirm|template|check|build` · `narrative-template` · `narrative-check`
 · `render [--format html,md,pdf] [--no-narrative]` · `share-check [--strict]` · `compare --a YEAR --b YEAR` · `clean [--yes]`
 · `harden --print [--phase collect|narrate]` · `all` (doctor, collect, aggregate, render without narrative) · `demo`.
 Every command except `harden` takes `--dir` (default `./git-rewind-data`).

@@ -47,7 +47,7 @@ query($login:String!,$from:DateTime!,$to:DateTime!){
 
 PR_BODY = """number title state merged createdAt closedAt mergedAt additions deletions changedFiles
   url bodyText author{login __typename} repository{nameWithOwner isPrivate}"""
-PR_FIELDS = "... on PullRequest{%s}" % PR_BODY
+PR_FIELDS = "... on PullRequest{%s headRefName commits{totalCount} labels(first:5){nodes{name}}}" % PR_BODY
 ISSUE_FIELDS = """... on Issue{number title state createdAt closedAt url bodyText repository{nameWithOwner isPrivate}}"""
 
 SEARCH_QUERY = """
@@ -220,7 +220,9 @@ def _norm(n, is_pr):
         a = n.get("author") or {}
         row.update({"merged": bool(n["merged"]), "merged_at": n.get("mergedAt"), "additions": n["additions"],
                     "deletions": n["deletions"], "changed_files": n["changedFiles"], "author": a.get("login", ""),
-                    "bot": is_bot_pr(a.get("login"), a.get("__typename"), n["title"])})
+                    "bot": is_bot_pr(a.get("login"), a.get("__typename"), n["title"]),
+                    "branch": n.get("headRefName") or "", "commit_count": (n.get("commits") or {}).get("totalCount", 0),
+                    "labels": [l["name"] for l in ((n.get("labels") or {}).get("nodes") or []) if l]})
     return row
 
 

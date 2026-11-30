@@ -24,6 +24,10 @@ def digest_hash(data_dir):
         return None
     h = hashlib.sha256()
     for name in sorted(os.listdir(d)):
+        if name == "highlights.json":
+            # Written after consent, from the same level-2 text (PR titles) the card already counts; it does not widen what the
+            # model sees, and writing it requires consent in the first place (see cli_highlights).
+            continue
         with open(os.path.join(d, name), "rb") as f:
             h.update(name.encode() + b"\0" + f.read() + b"\0")
     return h.hexdigest()

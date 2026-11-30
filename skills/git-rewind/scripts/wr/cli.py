@@ -8,7 +8,8 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi, harden as harden_mod, narrative, safeio, sample, share
+from . import (aggregate, cli_highlights, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi,
+                harden as harden_mod, highlights as highlights_mod, narrative, safeio, sample, share)
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -182,7 +183,13 @@ def cmd_render(args):
     safeio.makedirs(out)
     formats = set(_csv(args.format))
     written = []
-    html = html_mod.build(stats, narr)
+    hl, note = highlights_mod.usable_final(args.dir, stats)
+    if note:
+        log(note)
+    if hl and not args.no_narrative and any(i.get("described_by_agent") for i in hl["items"]):
+        consent_mod.require(args.dir)  # model-written descriptions are the same kind of text as the narrative
+    hl = highlights_mod.git_only(hl) if args.no_narrative else hl
+    html = html_mod.build(stats, narr, hl)
     html_path = os.path.join(out, "report.html")
     if formats & {"html", "pdf"}:
         safeio.write_text(html_path, html)
@@ -190,7 +197,7 @@ def cmd_render(args):
             written.append(html_path)
     if "md" in formats:
         p = os.path.join(out, "report.md")
-        safeio.write_text(p, md_mod.build(stats, narr))
+        safeio.write_text(p, md_mod.build(stats, narr, hl))
         written.append(p)
     if "pdf" in formats:
         ok, msg = pdf_mod.to_pdf(html_path, os.path.join(out, "report.pdf"))
@@ -253,6 +260,10 @@ def cmd_demo(args):
     aggregate.write_all(d)
     write_json(narrative.path(d), sample.sample_narrative())
     consent_mod.accept(d, 2, "continue", synthetic=True)
+    highlights_mod.run_detect(d)
+    confirmed = highlights_mod.confirm(d, accept_all=True, top=3)
+    write_json(os.path.join(d, "highlights", "described.json"), sample.sample_highlight_descriptions(confirmed))
+    highlights_mod.build(d)
     args.dir, args.no_narrative, args.keep_html = d, False, False
     print("Synthetic demo data (a fictional developer; nothing from any real account).")
     return cmd_render(args)
@@ -346,6 +357,7 @@ def build_parser():
     sp.add_argument("--force", action="store_true")
     sp.add_argument("--format", default="html,md,pdf")
     sp.set_defaults(fn=cmd_all)
+    cli_highlights.register(sub)
     return p
 
 

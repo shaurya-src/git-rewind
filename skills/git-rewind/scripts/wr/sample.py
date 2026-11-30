@@ -9,6 +9,7 @@ import datetime as dt
 import hashlib
 import os
 import random
+import zlib
 
 from . import safeio
 from .util import RAW_SCHEMA_VERSION, ensure_private_dir, is_bot_pr, write_json, write_jsonl, safe_name
@@ -50,6 +51,18 @@ SPEC = [
 VERBS = ["Add", "Fix", "Refactor", "Update", "Improve", "Remove", "Speed up", "Document"]
 PR_ARCH = ["Add {n}", "Fix {n} regression", "Refactor {n}", "Improve {n} performance", "{n}: handle edge cases", "Support {n} on mobile"]
 TEAM = ["teammate-a", "teammate-b", "teammate-c"]
+# Routine PR topics: an adjective x noun grid (600 combinations) picked deterministically, without the RNG so existing
+# data does not shift. Two routine PRs rarely share both words, like real day-to-day work.
+ADJ = ["pending", "saved", "scheduled", "shared", "bulk", "recurring", "draft", "archived", "featured", "guest", "regional",
+       "custom", "priority", "trial", "partial", "manual", "hidden", "linked", "default", "expired"]
+NOUN = ["refunds", "invoices", "coupons", "reports", "alerts", "exports", "labels", "sessions", "reviews", "banners", "reminders",
+        "tokens", "filters", "orders", "receipts", "addresses", "bundles", "quotas", "webhooks", "templates", "tags", "notes",
+        "points", "rules", "limits", "channels", "digests", "uploads", "logs", "grids"]
+
+
+def routine_topic(name, y, m, num):
+    h = zlib.crc32(name.encode())
+    return "%s %s" % (ADJ[(h + y * 7 + m * 3 + num * 11) % len(ADJ)], NOUN[(h // 7 + y * 13 + m * 5 + num * 17) % len(NOUN)])
 
 
 def _months(a, b):
@@ -120,6 +133,42 @@ def _bot_rows(seed, prs):
     return [r for r in reviewed if r["reviewed_at"][:10] <= UNTIL]
 
 
+def initiative_prs():
+    """Known pieces of work for testing major-work detection (ground truth lives in tests/test_highlights.py).
+    Titles are invented; numbers start at 9000 so they never clash with the random PRs."""
+    priv = {f"{ORG if o == ORG else LOGIN}/{n}": p for n, o, p, *_ in SPEC}
+    plan = [
+        # (repo name, owner, title, date, lines, files)
+        ("storefront-web", ORG, "Redesign checkout form", "2023-03-06", 900, 40),
+        ("storefront-web", ORG, "Checkout address validation", "2023-03-15", 450, 18),
+        ("storefront-api", ORG, "Checkout order endpoint changes", "2023-03-22", 380, 14),
+        ("storefront-web", ORG, "Checkout payment step revamp", "2023-04-03", 700, 30),
+        ("payments-service", ORG, "Refund request flow", "2024-05-06", 800, 22),
+        ("storefront-api", ORG, "Refund request endpoints", "2024-05-13", 600, 16),
+        ("mobile-app", ORG, "Refund status screen", "2024-05-27", 500, 20),
+        ("payments-service", ORG, "Refund idempotency keys", "2024-06-03", 350, 9),
+        ("storefront-web", ORG, "Migrate to framework v5", "2025-02-10", 6500, 140),
+        ("storefront-web", ORG, "Update terms and conditions text", "2025-03-03", 4800, 2),
+        ("advent-of-code", LOGIN, "Exercise solutions part 1", "2022-12-04", 420, 6),
+        ("advent-of-code", LOGIN, "Exercise solutions part 2", "2022-12-11", 380, 5),
+        ("advent-of-code", LOGIN, "Exercise solutions part 3", "2022-12-18", 410, 6),
+        ("storefront-api", ORG, "Fix flaky order tests", "2024-09-02", 400, 8),
+        ("storefront-api", ORG, "Fix flaky payment tests", "2024-09-09", 380, 7),
+        ("storefront-api", ORG, "Fix flaky inventory tests", "2024-09-16", 420, 8),
+        ("storefront-web", ORG, "Release v2.4 [PROD]", "2023-04-10", 2600, 70),
+        ("storefront-web", ORG, "Release v2.4.1 [PROD] [Dev to Master]", "2023-04-24", 300, 12),
+    ]
+    rows = []
+    for n, (name, owner, title, day, lines, files) in enumerate(plan):
+        full = f"{owner}/{name}"
+        created = day + "T10:00:00Z"
+        rows.append({"repo": full, "private": priv.get(full, False), "number": 9000 + n, "title": title, "state": "merged",
+                     "created": created, "closed": created, "url": f"https://example.com/{full}/pull/{9000 + n}", "body": "",
+                     "merged": True, "merged_at": created, "author": LOGIN, "bot": False, "additions": int(lines * 0.85),
+                     "deletions": lines - int(lines * 0.85), "changed_files": files, "branch": "", "commit_count": 3, "labels": []})
+    return rows
+
+
 def generate(data_dir, seed=7):
     rng = random.Random(seed)
     raw = os.path.join(data_dir, "raw")
@@ -166,7 +215,8 @@ def generate(data_dir, seed=7):
             for _ in range(int(prm) + (1 if rng.random() < prm % 1 else 0)):
                 d = _day(rng, y, m)
                 created = f"{y}-{m:02d}-{d:02d}T10:00:00Z"
-                title = rng.choice(PR_ARCH).format(n=rng.choice(nouns))
+                tpl, noun = rng.choice(PR_ARCH), rng.choice(nouns)
+                title = tpl.format(n=routine_topic(name, y, m, num))
                 r = rng.random()
                 merged = r < 0.86
                 closed_dt = (dt.date(y, m, d) + dt.timedelta(days=rng.randint(0, 6))).isoformat() + "T15:00:00Z"
@@ -189,6 +239,7 @@ def generate(data_dir, seed=7):
     reviews = _review_events(seed, reviews) + _bot_rows(seed, prs)
     issues.append({"repo": f"{ORG}/storefront-web", "private": True, "number": 7, "title": "Checkout button misaligned on small screens",
                    "state": "closed", "created": "2022-05-04T09:00:00Z", "closed": "2022-05-05T09:00:00Z", "url": "https://example.com/issue/7", "body": ""})
+    prs.extend(initiative_prs())
     key = lambda r: (r["created"], r["repo"], r["number"])
     write_json(os.path.join(raw, "repos.json"), sorted(metas, key=lambda m: m["full_name"]))
     write_jsonl(os.path.join(raw, "prs.jsonl"), sorted(prs, key=key))
@@ -234,3 +285,28 @@ def sample_narrative():
         "repos": {s: "Customer-facing web storefront: catalog, cart and checkout.", a: "Go REST API for orders, inventory and pricing.",
                   f"{ORG}/mobile-app": "Flutter mobile client for the storefront.", f"{ORG}/design-system": "Shared accessible UI component library."},
         "patterns": [{"text": "Review work grows steadily as the team and codebase expand.", "evidence": [s]}]}
+
+
+_DESC = {
+    "Redesign checkout form": ("Redesigned checkout", "Reworked the checkout flow across the web app and API: form, address validation, order endpoint and payment step."),
+    "Refund request flow": ("Refund flow", "Added customer refunds end to end: request flow, API endpoints, a status screen and idempotent payment calls."),
+    "Migrate to framework": ("Framework migration", "Moved the web app to the next major version of its framework in one large change."),
+    "Exercise solutions": ("Practice exercises", "A series of practice solutions kept as a small learning project."),
+}
+
+
+def sample_highlight_descriptions(items):
+    """Plausible, fictional descriptions for confirmed work items (used by `demo`; real ones are written by the agent)."""
+    out = {}
+    for it in items:
+        e = it["evidence"]
+        name, summary = None, None
+        for key, (n, sm) in _DESC.items():
+            if any(key in t for t in e["titles"]):
+                name, summary = n, sm
+        if not name:
+            first = e["titles"][0] if e["titles"] else e["repos"][0].split("/")[-1]
+            name = first[:60]
+            summary = "Changes to %s over %s." % (", ".join(r.split("/")[-1] for r in e["repos"][:2]), e["first"][:7])
+        out[it["id"]] = {"name": name, "summary": summary, "your_role": "", "evidence": [e["repos"][0]]}
+    return {"version": 1, "items": out}
