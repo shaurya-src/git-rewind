@@ -20,6 +20,12 @@ _WIN = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
 
 
+# The report is a local file with inline everything: the browser has no reason to touch the network, so it cannot.
+# Verified together on Chrome 158 (macOS): the PDF is identical with and without them.
+OFFLINE_FLAGS = ["--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-default-apps",
+                 "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND"]
+
+
 def find_browser():
     env = os.environ.get("GIT_REWIND_BROWSER")
     if env and os.path.exists(env):
@@ -46,7 +52,7 @@ def to_pdf(html_path, pdf_path):
         return False, str(e)
     with tempfile.TemporaryDirectory() as profile:  # throwaway profile: never touches the user's browser data
         cmd = [browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={profile}",
-               "--no-first-run", f"--print-to-pdf={pdf_path}", html_path.as_uri()]
+               *OFFLINE_FLAGS, f"--print-to-pdf={pdf_path}", html_path.as_uri()]
         if sys.platform.startswith("linux") and hasattr(os, "geteuid") and os.geteuid() == 0:
             cmd.insert(1, "--no-sandbox")
         try:
