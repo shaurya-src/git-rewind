@@ -1,0 +1,258 @@
+"""Command line interface: python3 workrecap.py <command> [options]"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+
+from . import aggregate, collect as collect_mod, doctor, ghapi, narrative, sample
+from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
+from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
+
+DEFAULT_DIR = "workrecap-data"
+
+
+def _csv(v):
+    return [x.strip() for x in v.split(",") if x.strip()] if v else []
+
+
+def _window(args):
+    until = parse_date(args.until) if args.until else today()
+    if args.since:
+        since = parse_date(args.since)
+    else:
+        try:
+            since = until.replace(year=until.year - args.years) + dt.timedelta(days=1)
+        except ValueError:  # Feb 29
+            since = until.replace(year=until.year - args.years, day=28) + dt.timedelta(days=1)
+    if since > until:
+        raise SystemExit("--since must be before --until")
+    return since, until
+
+
+def _opts(args):
+    since, until = _window(args)
+    return collect_mod.Options(since, until, _csv(args.orgs), _csv(args.exclude), args.public_only, args.email or [], args.workers)
+
+
+def _status_writer(data_dir):
+    path = os.path.join(data_dir, "status.json")
+
+    def w(s):
+        s["updated"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        write_json(path, s)
+    return w
+
+
+def cmd_doctor(args):
+    res = doctor.check()
+    print(doctor.format_results(res))
+    return 0 if all(r["ok"] or r["check"] == "pdf browser" for r in res) else 1
+
+
+def cmd_collect(args):
+    opts = _opts(args)
+    if args.plan:
+        print(json.dumps(collect_mod.plan(opts), indent=1))
+        return 0
+    if args.background:
+        ensure_private_dir(args.dir)
+        argv = [sys.executable, os.path.abspath(sys.argv[0]), "collect"] + [a for a in sys.argv[2:] if a != "--background"]
+        logf = open(os.path.join(args.dir, "collect.log"), "w")
+        subprocess.Popen(argv, stdout=logf, stderr=logf, start_new_session=True)
+        _status_writer(args.dir)({"phase": "starting", "done": 0, "total": 0, "failed": 0})
+        print(f"Collecting in the background. Check progress with: workrecap.py status --dir {args.dir}")
+        return 0
+    res = collect_mod.collect(args.dir, opts, force=args.force, status=_status_writer(args.dir))
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_refresh(args):
+    man = read_json(os.path.join(args.dir, "raw", "manifest.json"))
+    if not man:
+        raise SystemExit("Nothing to refresh: run `collect` first.")
+    opts = collect_mod.Options.from_json(man["options"], until=today())
+    res = collect_mod.collect(args.dir, opts, force=args.force, status=_status_writer(args.dir))
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_status(args):
+    s = read_json(os.path.join(args.dir, "status.json"))
+    print(json.dumps(s, indent=1) if s else "No collection has been started in this directory.")
+    return 0
+
+
+def cmd_aggregate(args):
+    stats, privacy = aggregate.write_all(args.dir, redact=args.redact)
+    t = stats["totals"]
+    print(f"stats.json written: {t['commits']:,} commits, {t['prs_opened']:,} PRs, {t['reviews']:,} reviews, "
+          f"{t['repos_committed']} repos, years {stats['year_list'][0]}-{stats['year_list'][-1]}")
+    print(f"digest/ written (redacted={privacy['redacted']}). Run `privacy` before reading it with an agent.")
+    return 0
+
+
+def cmd_privacy(args):
+    p = read_json(os.path.join(args.dir, "digest", "privacy.json"))
+    if not p:
+        raise SystemExit("No digest yet: run `aggregate` first.")
+    print(json.dumps(p, indent=1))
+    return 0
+
+
+def _load_stats(data_dir):
+    stats = read_json(os.path.join(data_dir, "stats.json"))
+    if not stats:
+        raise SystemExit("No stats.json: run `aggregate` first.")
+    return stats
+
+
+def cmd_narrative_check(args):
+    stats = _load_stats(args.dir)
+    narr = narrative.load(args.dir)
+    if narr is None:
+        print("No narrative.json found.")
+        return 1
+    index = read_json(os.path.join(args.dir, "digest", "index.json"))
+    errors, warnings = narrative.validate(narr, stats, index)
+    for w in warnings:
+        print(f"warning: {w}")
+    for e in errors:
+        print(f"error: {e}")
+    print("narrative.json is valid." if not errors else f"{len(errors)} error(s): fix narrative.json and run this check again.")
+    return 1 if errors else 0
+
+
+def cmd_render(args):
+    stats = _load_stats(args.dir)
+    narr = None
+    if not args.no_narrative:
+        narr = narrative.load(args.dir)
+        if narr is not None:
+            errors, _ = narrative.validate(narr, stats, read_json(os.path.join(args.dir, "digest", "index.json")))
+            if errors:
+                for e in errors[:15]:
+                    print(f"error: {e}")
+                raise SystemExit("narrative.json is invalid (see above). Fix it, or render with --no-narrative.")
+    out = os.path.join(args.dir, "report")
+    os.makedirs(out, exist_ok=True)
+    formats = set(_csv(args.format))
+    written = []
+    html = html_mod.build(stats, narr)
+    html_path = os.path.join(out, "report.html")
+    if formats & {"html", "pdf"}:
+        with open(html_path, "w", encoding="utf-8") as f:
+            f.write(html)
+        if "html" in formats:
+            written.append(html_path)
+    if "md" in formats:
+        p = os.path.join(out, "report.md")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(md_mod.build(stats, narr))
+        written.append(p)
+    if "pdf" in formats:
+        ok, msg = pdf_mod.to_pdf(html_path, os.path.join(out, "report.pdf"))
+        (written.append(msg) if ok else log(f"PDF skipped: {msg}"))
+        if "html" not in formats and not args.keep_html:
+            os.remove(html_path)
+    print("Wrote:\n" + "\n".join(f"  {w}" for w in written))
+    print("narrative: " + ("included" if narr else "not included (statistics and charts only)"))
+    return 0
+
+
+def cmd_all(args):
+    ok = [r for r in doctor.check() if not r["ok"] and r["check"] in ("gh installed", "gh authenticated")]
+    if ok:
+        print(doctor.format_results(ok))
+        return 1
+    args.plan = args.background = False
+    cmd_collect(args)
+    args.redact = False
+    cmd_aggregate(args)
+    args.no_narrative = True
+    args.keep_html = False
+    return cmd_render(args)
+
+
+def cmd_demo(args):
+    d = args.dir if args.dir != DEFAULT_DIR else "workrecap-demo"
+    sample.generate(d)
+    aggregate.write_all(d)
+    write_json(narrative.path(d), sample.sample_narrative())
+    args.dir, args.no_narrative, args.keep_html = d, False, False
+    print("Synthetic demo data (a fictional developer; nothing from any real account).")
+    return cmd_render(args)
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="workrecap", description="Multi-year GitHub work report from your own gh login.")
+    p.add_argument("--version", action="version", version=f"workrecap {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def common(sp):
+        sp.add_argument("--dir", default=DEFAULT_DIR, help=f"data directory (default ./{DEFAULT_DIR}; git-ignored automatically)")
+
+    def window(sp):
+        sp.add_argument("--years", type=int, default=5, help="how many years back (default 5)")
+        sp.add_argument("--since", help="start date YYYY-MM-DD (overrides --years)")
+        sp.add_argument("--until", help="end date YYYY-MM-DD (default today)")
+        sp.add_argument("--orgs", help="comma-separated orgs to include besides your own repos (default: all)")
+        sp.add_argument("--exclude", help="comma-separated owner/repo glob patterns to skip, e.g. 'acme/*-fork'")
+        sp.add_argument("--public-only", action="store_true", help="exclude private repositories entirely")
+        sp.add_argument("--email", action="append", help="extra commit email to match (repeatable)")
+        sp.add_argument("--workers", type=int, default=6)
+
+    sp = sub.add_parser("doctor", help="check gh, auth, scopes and PDF browser")
+    sp.set_defaults(fn=cmd_doctor)
+    sp = sub.add_parser("collect", help="fetch raw data (use --plan first to see what would be scanned)")
+    common(sp); window(sp)
+    sp.add_argument("--plan", action="store_true", help="print counts of what would be scanned and exit (no repo names)")
+    sp.add_argument("--background", action="store_true", help="run detached; poll with `status`")
+    sp.add_argument("--force", action="store_true", help="refetch every repo")
+    sp.set_defaults(fn=cmd_collect)
+    sp = sub.add_parser("refresh", help="re-fetch only what changed since the last collect")
+    common(sp)
+    sp.add_argument("--force", action="store_true")
+    sp.set_defaults(fn=cmd_refresh)
+    sp = sub.add_parser("status", help="show background collection progress")
+    common(sp)
+    sp.set_defaults(fn=cmd_status)
+    sp = sub.add_parser("aggregate", help="compute stats.json and the agent digest")
+    common(sp)
+    sp.add_argument("--redact", action="store_true", help="alias private repos and drop their free text")
+    sp.set_defaults(fn=cmd_aggregate)
+    sp = sub.add_parser("privacy", help="summarise what the digest exposes to an agent")
+    common(sp)
+    sp.set_defaults(fn=cmd_privacy)
+    sp = sub.add_parser("narrative-check", help="validate narrative.json")
+    common(sp)
+    sp.set_defaults(fn=cmd_narrative_check)
+    for name, fn, hlp in (("render", cmd_render, "build report.html / report.md / report.pdf"),
+                          ("demo", cmd_demo, "render a report from built-in synthetic data")):
+        sp = sub.add_parser(name, help=hlp)
+        common(sp)
+        sp.add_argument("--format", default="html,md,pdf", help="comma list of html,md,pdf")
+        sp.add_argument("--no-narrative", action="store_true", help="ignore narrative.json")
+        sp.add_argument("--keep-html", action="store_true")
+        sp.set_defaults(fn=fn)
+    sp = sub.add_parser("all", help="doctor, collect, aggregate, render (statistics only, no narrative)")
+    common(sp); window(sp)
+    sp.add_argument("--force", action="store_true")
+    sp.add_argument("--format", default="html,md,pdf")
+    sp.set_defaults(fn=cmd_all)
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        return args.fn(args)
+    except ghapi.GhError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
