@@ -93,6 +93,9 @@ def cmd_aggregate(args):
     print(f"stats.json written: {t['commits']:,} commits, {t['prs_opened']:,} PRs, {t['reviews']:,} reviews, "
           f"{t['repos_committed']} repos, years {stats['year_list'][0]}-{stats['year_list'][-1]}")
     print(f"digest/ written (redacted={privacy['redacted']}). Run `privacy` before reading it with an agent.")
+    notice = aggregate.schema_notice(stats["meta"]["raw_schema"])
+    if notice:
+        print(f"note: {notice}")
     return 0
 
 

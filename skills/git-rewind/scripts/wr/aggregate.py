@@ -10,7 +10,7 @@ import os
 import re
 import statistics
 
-from .util import parse_date, read_json, read_jsonl, safe_name, short, write_json, __version__
+from .util import RAW_SCHEMA_VERSION, is_bot_pr, parse_date, read_json, read_jsonl, safe_name, short, write_json, __version__
 
 BOILERPLATE = re.compile(r"^(dev|develop|main|master|release)( to |\b.*base branch)|^merge\b|^bump\b|^update readme|"
                          r"^(minor|bug|hot)\s?fix(es)?$|^fix(es)?$|^wip\b|base branch", re.I)
@@ -35,6 +35,20 @@ def load_raw(data_dir):
             "prs": list(read_jsonl(os.path.join(raw, "prs.jsonl"))),
             "reviews": list(read_jsonl(os.path.join(raw, "reviews.jsonl"))),
             "issues": list(read_jsonl(os.path.join(raw, "issues.jsonl")))}
+
+
+def _bot(p):
+    """Bot or dependency-bump PR. Raw v1 rows have no flag, so fall back to the title heuristic."""
+    return bool(p["bot"]) if "bot" in p else is_bot_pr(p.get("author"), None, p.get("title", ""))
+
+
+def schema_notice(v):
+    """A human-readable warning when raw data predates the current schema (version v), else None."""
+    if v >= RAW_SCHEMA_VERSION:
+        return None
+    return (f"raw data uses schema v{v} (collected by an older git-rewind): reviews are dated by the PR's creation date and "
+            "bot PRs are detected from titles only. Run `refresh` to re-fetch review dates and bot flags "
+            "(add --force to also re-fetch every repository's commits).")
 
 
 def blurb(meta):
@@ -87,6 +101,7 @@ def build(raw, redact=False):
     years = [str(y) for y in range(since.year, until.year + 1)]
     Y = {y: {"commits": 0, "merges": 0, "additions": 0, "deletions": 0, "own_commits": 0, "other_commits": 0,
              "prs_opened": 0, "prs_merged": 0, "prs_closed": 0, "prs_open": 0, "reviews": 0, "issues": 0,
+             "bot_prs": 0, "bot_reviews": 0, "review_keys": set(), "review_day_keys": set(),
              "days": collections.Counter(), "repo": collections.defaultdict(lambda: collections.Counter()),
              "repo_first": {}, "repo_last": {}, "repo_maxc": collections.Counter(), "merge_hours": [], "review_repos": collections.Counter(),
              "lang": collections.Counter()} for y in years}
@@ -133,6 +148,7 @@ def build(raw, redact=False):
             continue
         e = Y[y]
         e["prs_opened"] += 1
+        e["bot_prs"] += int(_bot(p))
         e["days"][p["created"][:10]] += 1
         e["repo"][p["repo"]]["prs"] += 1
         if p["merged"]:
@@ -146,12 +162,25 @@ def build(raw, redact=False):
             e["prs_closed"] += 1
         else:
             e["prs_open"] += 1
+    # Reviews are dated by when the review happened (`reviewed_at`; v1 data only has the PR's creation date).
+    # A PR counts once per year it was reviewed in, and once per day for the calendar, however many review events it had.
+    rev_total = collections.Counter()
     for p in raw["reviews"]:
-        y = p["created"][:4]
-        if y in Y:
-            Y[y]["reviews"] += 1
-            Y[y]["repo"][p["repo"]]["reviews"] += 1
-            Y[y]["review_repos"][p["repo"]] += 1
+        when = p.get("reviewed_at") or p["created"]
+        y, day, pr_id = when[:4], when[:10], (p["repo"], p["number"])
+        if y not in Y:
+            continue
+        e = Y[y]
+        if p.get("reviewed_at") and (pr_id, day) not in e["review_day_keys"]:  # v1 rows have no real review day
+            e["review_day_keys"].add((pr_id, day))
+            e["days"][day] += 1
+        if pr_id not in e["review_keys"]:
+            e["review_keys"].add(pr_id)
+            e["reviews"] += 1
+            e["bot_reviews"] += int(_bot(p))
+            e["repo"][p["repo"]]["reviews"] += 1
+            e["review_repos"][p["repo"]] += 1
+            rev_total[p["repo"]] += 1
     for p in raw["issues"]:
         y = p["created"][:4]
         if y in Y:
@@ -164,7 +193,7 @@ def build(raw, redact=False):
     for p in sorted(raw["prs"], key=lambda p: (not p["merged"], -len(p.get("body", "")), p["repo"], p["number"])):
         y = p["created"][:4]
         key = (y, p["title"].lower())
-        if y not in notable or _is_boilerplate(p["title"]) or key in seen or len(notable[y]) >= 12:
+        if y not in notable or _is_boilerplate(p["title"]) or key in seen or len(notable[y]) >= 12 or _bot(p):
             continue
         if redacted(p["repo"]):
             continue
@@ -200,6 +229,8 @@ def build(raw, redact=False):
             "repos_committed": sum(1 for r in repos if r["commits"]),
             "prs_opened": e["prs_opened"], "prs_merged": e["prs_merged"], "prs_closed": e["prs_closed"], "prs_open": e["prs_open"],
             "median_hours_to_merge": round(statistics.median(e["merge_hours"]), 1) if e["merge_hours"] else None,
+            "bot_prs": e["bot_prs"], "bot_reviews": e["bot_reviews"],
+            "merge_hours": [round(h, 1) for h in sorted(e["merge_hours"])],
             "reviews": e["reviews"], "issues": e["issues"], "active_days": len(e["days"]),
             "streak": _longest_streak(e["days"]), "months": months,
             "top_months": [[f"{y}-{i + 1:02d}", n] for i, n in top_months],
@@ -222,7 +253,7 @@ def build(raw, redact=False):
             "blurb": "Private repository (details redacted)" if redacted(full) else blurb(m),
             "commits": len(rows), "merges": sum(c["merge"] for c in rows),
             "additions": sum(c["additions"] for c in rows), "deletions": sum(c["deletions"] for c in rows),
-            "prs": sum(1 for p in raw["prs"] if p["repo"] == full), "reviews": sum(1 for p in raw["reviews"] if p["repo"] == full),
+            "prs": sum(1 for p in raw["prs"] if p["repo"] == full), "reviews": rev_total[full],
             "years": yrs, "first": rows[0]["date"][:10] if rows else "", "last": rows[-1]["date"][:10] if rows else ""}
 
     # timeline matrix of the biggest repos
@@ -239,7 +270,8 @@ def build(raw, redact=False):
 
     tot = lambda k: sum(out_years[y][k] for y in years)
     stats = {
-        "meta": {"tool_version": __version__, "login": login, "since": since.isoformat(), "until": until.isoformat(),
+        "meta": {"tool_version": __version__, "raw_schema": man.get("schema_version", 1),
+                 "review_dates": "review" if man.get("schema_version", 1) >= 2 else "pr_created", "login": login, "since": since.isoformat(), "until": until.isoformat(),
                  "collected_at": man.get("collected_at"), "redacted": redact, "public_only": bool(opts.get("public_only")),
                  "orgs_filter": opts.get("orgs", []), "excluded": opts.get("exclude", []),
                  "empty_repos": sum(1 for s in man["repos"].values() if s.get("empty")),
@@ -247,7 +279,8 @@ def build(raw, redact=False):
         "years": out_years, "year_list": years, "langs": cats + ["Other"], "repos": repo_info, "timeline": timeline,
         "totals": {"commits": tot("commits"), "merges": tot("merges"), "additions": tot("additions"),
                    "deletions": tot("deletions"), "prs_opened": tot("prs_opened"), "prs_merged": tot("prs_merged"),
-                   "reviews": tot("reviews"), "issues": tot("issues"), "active_days": tot("active_days"),
+                   "reviews": tot("reviews"), "issues": tot("issues"), "bot_prs": tot("bot_prs"),
+                   "bot_reviews": tot("bot_reviews"), "active_days": tot("active_days"),
                    "repos_committed": sum(1 for r in repo_info.values() if r["commits"]),
                    "repos_touched": len(repo_info)}}
     stats["_alias"] = alias if redact else {}
@@ -304,7 +337,7 @@ def build_digest(raw, stats):
         titles = []
         for p in sorted([p for p in raw["prs"] if p["created"][:4] == y], key=lambda p: (not p["merged"], -len(p.get("body", "")), p["repo"], p["number"])):
             name = alias.get(p["repo"], p["repo"])
-            if hidden(name) or _is_boilerplate(p["title"]):
+            if hidden(name) or _is_boilerplate(p["title"]) or _bot(p):
                 continue
             ident = f"{name}#{p['number']}"
             titles.append({"id": ident, "title": p["title"].strip()[:100], "merged": p["merged"]})
@@ -317,7 +350,8 @@ def build_digest(raw, stats):
         years_out[y] = {
             "year": y, "span": sy["span"], "partial": sy["partial"],
             "headline": {k: sy[k] for k in ("commits", "merges", "additions", "deletions", "repos_committed", "prs_opened",
-                                            "prs_merged", "reviews", "issues", "active_days", "own_commits", "other_commits")},
+                                            "prs_merged", "reviews", "issues", "active_days", "own_commits", "other_commits",
+                                            "bot_prs", "bot_reviews")},
             "busiest_months": sy["top_months"], "languages_by_commits": sy["langs"], "top_repos": top,
             "sample_pr_titles": titles, "review_repos": sy["review_repos"][:8]}
 

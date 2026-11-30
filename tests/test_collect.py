@@ -45,7 +45,7 @@ class CollectTests(unittest.TestCase):
     def test_collect_writes_everything(self):
         d = os.path.join(self.tmp.name, "data")
         res = collect.collect(d, opts())
-        self.assertEqual((res["repos"], res["prs"], res["reviews"], res["issues"], res["failures"]), (4, 2, 1, 1, 0))  # 4 repos: the empty one keeps its metadata
+        self.assertEqual((res["repos"], res["prs"], res["reviews"], res["issues"], res["failures"]), (4, 2, 3, 1, 0))  # 4 repos: the empty one keeps its metadata
         raw = os.path.join(d, "raw")
         alpha = list(read_jsonl(os.path.join(raw, "commits", "demo-user__alpha.jsonl")))
         self.assertEqual(len(alpha), 3)
@@ -58,6 +58,18 @@ class CollectTests(unittest.TestCase):
         prs = list(read_jsonl(os.path.join(raw, "prs.jsonl")))
         self.assertEqual([p["merged"] for p in prs], [True, False])
         self.assertIn("*", open(os.path.join(d, ".gitignore")).read())
+        self.assertEqual(man["schema_version"], 2)
+
+    def test_reviews_are_dated_events_and_bots_are_flagged(self):
+        d = os.path.join(self.tmp.name, "data")
+        collect.collect(d, opts())
+        rev = list(read_jsonl(os.path.join(d, "raw", "reviews.jsonl")))
+        self.assertEqual([r["reviewed_at"][:10] for r in rev], ["2026-06-05", "2026-06-07", "2026-06-20"])
+        self.assertTrue(all(r["created"] < r["reviewed_at"] for r in rev))
+        self.assertEqual([r["bot"] for r in rev], [False, False, True])  # a review on your own PR (#12) is dropped
+        self.assertEqual(rev[0]["review_state"], "approved")
+        prs = list(read_jsonl(os.path.join(d, "raw", "prs.jsonl")))
+        self.assertEqual([p["bot"] for p in prs], [False, False])
 
     def test_refresh_skips_unchanged_repos(self):
         d = os.path.join(self.tmp.name, "data")
