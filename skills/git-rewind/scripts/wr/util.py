@@ -7,6 +7,8 @@ import os
 import re
 import sys
 
+from . import safeio
+
 __version__ = "0.2.0"
 RAW_SCHEMA_VERSION = 2  # raw/ layout written by `collect`; 1 (no schema_version in the manifest) = git-rewind 0.1.x
 
@@ -32,12 +34,7 @@ def read_json(path, default=None):
 
 def write_json(path, obj):
     """Deterministic JSON (sorted keys) so identical data gives identical files."""
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(obj, f, indent=1, sort_keys=True, ensure_ascii=False)
-        f.write("\n")
-    os.replace(tmp, path)
+    safeio.write_text(path, json.dumps(obj, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
 
 
 def read_jsonl(path):
@@ -51,12 +48,7 @@ def read_jsonl(path):
 
 
 def write_jsonl(path, rows):
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        for r in rows:
-            f.write(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n")
-    os.replace(tmp, path)
+    safeio.write_text(path, "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows))
 
 
 def safe_name(full_name):
@@ -84,12 +76,11 @@ def utcnow_iso():
 
 
 def ensure_private_dir(path):
-    """Create the data dir and make git ignore everything in it (it holds private work data)."""
-    os.makedirs(path, exist_ok=True)
-    gi = os.path.join(path, ".gitignore")
-    if not os.path.exists(gi):
-        with open(gi, "w") as f:
-            f.write("# git-rewind data may contain private repo names and commit messages\n*\n")
+    """Create or adopt the data dir (0700), register it as the write root and make git ignore everything in it."""
+    try:
+        return safeio.ensure_data_dir(path)
+    except safeio.PathError as e:
+        raise SystemExit(f"error: {e}")
 
 
 def is_bot_pr(author=None, author_type=None, title=""):

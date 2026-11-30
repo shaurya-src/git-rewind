@@ -2,11 +2,42 @@
 
 ## Unreleased
 
+Security and privacy guardrails (design: `docs/v2/DESIGN-guardrails-highlights-profile.md`, "v2.1a").
+
+### Changed behaviour (read this if you script the tool or follow the skill by hand)
+- **Consent is enforced.** `narrative-template`, `narrative-check` and `render` (when a `narrative.json` exists) refuse to
+  run until `consent --accept --level N` has recorded the user's choice for the current digest. Running `aggregate` again
+  with different output voids it. `render --no-narrative` and `demo` need nothing.
+- `privacy` now prints a plain-language **Data Flow Card**; the previous JSON is `privacy --json` (it gained fields).
+- The digest no longer has a `note` field; every digest file has a `data_notice` instead.
+- Free text is scrubbed before it enters `stats.json`, the digest or a report, and instruction-like items are replaced by a
+  placeholder, so some blurbs, PR titles and README excerpts that used to appear are blank or redacted.
+- `redaction_map.json` is written whenever aliases exist (with `--redact` or level 0) and removed when they do not; it maps
+  real name to alias (the old documentation said the reverse).
+- A non-empty folder that git-rewind did not create is refused as `--dir`; previously a `.gitignore` was written into it.
+- Unexpected exceptions print only their type; set `GIT_REWIND_DEBUG=1` for a traceback.
+
 ### Added
+- **Read-only guard** in the `gh` wrapper: only `gh api`, GET for REST, a single `query` for GraphQL (tokenized check, runs
+  before any process starts).
+- **Path confinement** for every write, `clean [--yes]` (deletes the data folder only if it has the `.git-rewind-data`
+  marker), data directory `0700` and files `0600`, umask `077`.
+- **Offline after collection**: browser flags that disable networking and name resolution, a Content-Security-Policy in the
+  HTML, and tests for network imports and external URLs.
+- **Scrubber and instruction filter** (`wr/scrub.py`) with per-category counts in `digest/privacy.json`; `narrative-check`
+  rejects links, HTML, shell commands, instruction-like phrases and secrets in model output.
+- **Data levels**: `aggregate --level 0|1|2` (default 2) limits both `stats.json` and `digest/`; level 3 is reserved.
+  `aggregate --public-only` leaves private repos out without a new collection. Reports drop the description column and the
+  notable-PR list when there is no text.
+- `consent`, `share-check [--strict]`, the "Contains private repository names. Do not publish." banner, `collect --plan
+  --no-owners`, and `harden --print` (experimental, print-only).
+- `SECURITY.md` is now a threat model: guaranteed by the tool, enforced by the skill's instructions only, not covered.
 - **Major work (Highlights).** `highlights detect | list | confirm | template | check | build` finds the biggest pieces of work
   (PR clusters across repos, large single PRs, new projects), sets release PRs aside as milestones, and adds a "Major work" section to
   the report. Detection is deterministic and offline; names and summaries are written by the agent and validated against the
-  evidence (no unsupported numbers, no impact claims). Confirmation can be skipped with `--accept-all`. See `references/highlights.md`.
+  evidence (no unsupported numbers, no impact claims). Confirmation can be skipped with `--accept-all`. It follows the same rules
+  as the rest of the tool: level 2 data only, `--redact` and `--public-only` honoured, titles scrubbed, consent required before
+  anything an agent reads is written. See `references/highlights.md`.
 - Collected PR rows now include the branch name, commit count and labels.
 
 ## 0.2.0

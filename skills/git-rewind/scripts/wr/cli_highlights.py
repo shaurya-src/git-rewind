@@ -4,11 +4,12 @@ from __future__ import annotations
 import json
 import os
 
-from . import highlights as hl
-from .util import read_json, write_json
+from . import consent, highlights as hl
+from .util import ensure_private_dir, read_json, write_json
 
 
 def _dir(args):
+    ensure_private_dir(args.dir)  # registers the data directory with safeio before anything is written
     return args.dir
 
 
@@ -24,6 +25,7 @@ def cmd_detect(args):
 
 
 def cmd_list(args):
+    consent.require(_dir(args))
     doc = hl.load_candidates(_dir(args))
     rows = [i for i in doc["items"] if (not args.year or i["year"] == args.year) and (args.all or i["rank"] <= args.top)]
     if not rows:
@@ -54,6 +56,7 @@ def _kv(items):
 
 
 def cmd_confirm(args):
+    consent.require(_dir(args))
     merge = [[x.strip() for x in g.split(",") if x.strip()] for g in (args.merge or [])]
     items = hl.confirm(_dir(args), accept_all=args.accept_all, keep=args.keep, drop=args.drop, merge=merge,
                        rename=_kv(args.rename), top=args.top)
@@ -63,11 +66,13 @@ def cmd_confirm(args):
 
 
 def cmd_template(args):
+    consent.require(_dir(args))
     print(hl.template(_dir(args)))
     return 0
 
 
 def cmd_check(args):
+    consent.require(_dir(args))
     conf = hl.load_confirmed(_dir(args))
     described = read_json(os.path.join(_dir(args), "highlights", "described.json"))
     if described is None:
@@ -82,6 +87,7 @@ def cmd_check(args):
 
 
 def cmd_build(args):
+    consent.require(_dir(args))
     doc = hl.build(_dir(args))
     print(f"highlights.json written with {len(doc['items'])} items (descriptions from the agent: "
           f"{sum(1 for i in doc['items'] if i['described_by_agent'])}).")
