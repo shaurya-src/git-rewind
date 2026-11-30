@@ -16,6 +16,13 @@ actually been run.** Everything else is an expectation until a run is recorded.
 "Install path" entries come from the v2 plan and each agent's documented conventions as we understand them; they are
 not verified here.
 
+## The optional profile skill
+
+`skills/git-rewind-profile/` is a second, independent skill folder in the same layout (install paths as above, with
+`git-rewind-profile` in place of `git-rewind`). It needs only Python 3.9+, and the core skill's `highlights.json` and
+`stats.json`. It has unit tests (including the whole command flow on synthetic data) but **has not been run inside any
+agent yet**, so no row above covers it.
+
 ## What a pass means
 
 A run passes when, on the synthetic demo data (no GitHub account involved), the agent follows the narrative step of

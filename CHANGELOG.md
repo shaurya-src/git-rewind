@@ -7,6 +7,11 @@
   (PR clusters across repos, large single PRs, new projects), sets release PRs aside as milestones, and adds a "Major work" section to
   the report. Detection is deterministic and offline; names and summaries are written by the agent and validated against the
   evidence (no unsupported numbers, no impact claims). Confirmation can be skipped with `--accept-all`. See `references/highlights.md`.
+- **`git-rewind-profile` (optional second skill).** Turns confirmed major work into resume bullets, LinkedIn text, portfolio cards,
+  a GitHub profile README and self-review text. Reads only `highlights.json` and `stats.json`, writes only under
+  `git-rewind-data/profile/`, no network. Statements are tagged `git` or `you`; numbers and outcomes may only come from the user's
+  answers, asked at the end and skippable. Default name policy is generalised. `status | items | questions | impact | template |
+  check | build | share-check | demo`. It installs on its own and shares no code with the core skill.
 - Collected PR rows now include the branch name, commit count and labels.
 
 ## 0.2.0
