@@ -16,4 +16,8 @@
 - Run `python3 -m unittest discover -s tests` before committing. Tests must not touch the network.
 - `skills/git-rewind/SKILL.md` must stay agent-neutral (no tool names or commands of a specific agent). Agent-specific
   install and usage notes belong in the README and `docs/compatibility.md`.
+- Guardrails are tested and must stay that way: every write goes through `wr/safeio.py` (a test fails on direct
+  `open(..., "w")`, `os.remove`, `os.makedirs` and friends), every `gh` call goes through the guard in `wr/ghapi.py`, and
+  every free-text string that reaches `stats.json`, the digest or a report goes through `wr/scrub.py`. Fake secrets in tests
+  are built from fragments at test time, never written as literals.
 - Only mark an agent as tested in `docs/compatibility.md` after a recorded run (see `tests/agent_matrix/`).

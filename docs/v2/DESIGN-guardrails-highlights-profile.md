@@ -1,6 +1,7 @@
 # Design: Highlights, an optional profile skill, and the security model
 
-Status: design approved by the owner on 2026-11-30 (hardened-mode delivery decided: approach A). Nothing built yet.
+Status: design approved by the owner on 2026-11-30 (hardened-mode delivery decided: approach A). v2.1a (guardrails, section 8 step 1) is
+implemented on branch `v2.1a/guardrails`; section 12 records where the build differs from this text. Highlights and the profile skill are not built.
 Generic on purpose: no private examples. Build order is in section 8.
 
 ## 1. Decisions already made by the owner
@@ -213,3 +214,41 @@ airtight.
   Read deny blocks the Read tool; `grep -r` is closed only by the sandbox; the sandbox blocks `curl` to other hosts yet
   lets `gh api` reach GitHub (credential-store access under the sandbox is a known doubt); the Python tool still works
   inside the sandbox; headless Chrome for the PDF may need to run outside it. Until then the guide says "experimental".
+
+## 12. v2.1a build notes and deviations
+This design stays the spec. Where the implementation does something different, or something extra, it is recorded here.
+
+Deviations (closest correct thing, with the reason):
+1. **`aggregate --public-only` was added.** The gate's choice 3 ("public only") has to work after collection without a new
+   `collect --public-only`, so aggregate can now drop private repos and all their activity before computing anything.
+2. **`narrative-template` also needs consent**, not only `narrative-check` and `render`. It writes the allowed-evidence lists
+   (repo names, PR ids) that an agent reads, so leaving it open would bypass the gate.
+3. **Level 0 is stricter than the table suggests.** "Aggregate numbers, no names" is built as: every repo aliased (`repo-NN`),
+   and also no per-repo language, dates or timeline rows, and no organisation or exclude-pattern names. Level 1 has no PR
+   evidence ids either (they would be ids without titles), so narratives at level 1 and 0 cite repos only.
+4. **R2:** `auth status` is not allowed because `doctor` does not need it (it uses `gh api user`). Only `gh api` can run.
+5. **R5 is documentation only.** The docs recommend a fine-grained read-only token and say its compatibility with every
+   query is unverified; `doctor` does not warn about classic `repo` scopes yet (not in the v2.1a task list).
+6. **P3:** instead of "refuse to write into a folder tracked by git without the ignore rule", the data folder always gets its
+   own `.gitignore` with `*`, and a non-empty folder that git-rewind did not create is refused (the `clean` marker must never
+   land in someone's project).
+7. **P5:** the banner is on the cover, in the cover footer, in the page footer of the PDF (via `@page`), at the end of the HTML,
+   in the HTML `<title>` (which becomes the PDF title) and in the Markdown. There is no separate PDF metadata field.
+8. **P7:** `plan --no-owners` also hides `--orgs` and `--exclude` values in the printed options. With `--redact`, or at level 0,
+   `stats.json` hides those same values (`meta.filters_hidden`).
+9. **Consent is checked against the digest.** The accepted level must equal the level written, and `redact` / `public-only`
+   are refused if the digest still contains private names or repos. `stats-only` blocks every narrative step. The hash covers
+   `digest/` only; `stats.json` is rewritten by the same `aggregate` run.
+10. **share-check sources and rules.** Private names come from `stats.json`, `redaction_map.json` and `raw/` (local files), so
+    it still works after `--public-only` or `--redact`. An organisation counts as private only if it owns no public repo
+    that appears in the data. Names shorter than 3 characters are not matched. A report with private names and no banner
+    always fails; level 0, redacted and public-only reports count as "claims to be shareable". PDFs are not scanned.
+11. **Scrubber details.** Whole items are dropped, not sentences (a README excerpt with "you must" is dropped). Base64 blobs are
+    filtered only when they decode to mostly printable text; random-looking ones are redacted as secrets instead. The same
+    patterns also reject secrets and emails in the model's narrative.
+12. **Extras not in the design:** unexpected exceptions print only their type (`GIT_REWIND_DEBUG=1` for a traceback), failure
+    reasons from `gh` are generic with GitHub's wording kept in the manifest, `harden` requires `--print` and accepts `--dir`.
+
+Not verified here: the browser flags were checked on one Chrome version on macOS only; the hardened-mode settings were not run
+against any agent (see `hardened-mode.md`); fine-grained token compatibility is untested; Windows file permissions are not
+enforced by the modes.

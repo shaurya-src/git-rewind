@@ -52,8 +52,9 @@ Just ask Claude:
 > Make a report of my GitHub work for the last 5 years.
 
 The skill asks everything it needs up front (period, private repos, narrative or stats only), shows a counts-only
-plan, collects the data, and **asks you to confirm before it reads anything that goes to the model**. Then it writes
-the narrative and renders the report into `./git-rewind-data/report/`.
+plan, collects the data, and shows a **Data Flow Card** (what the model would read, public vs private) and
+**asks you to choose before it reads anything that goes to the model**. Then it writes the narrative and renders the
+report into `./git-rewind-data/report/`.
 
 Other prompts: "refresh my GitHub report", "redact my private repos and rebuild", "show me a demo report".
 
@@ -89,11 +90,16 @@ Install: with the plugin both skills come together; to use it on its own copy `s
 python3 skills/git-rewind/scripts/rewind.py doctor
 python3 skills/git-rewind/scripts/rewind.py collect --plan --years 5     # counts only
 python3 skills/git-rewind/scripts/rewind.py collect --years 5 --background
-python3 skills/git-rewind/scripts/rewind.py aggregate [--redact]
+python3 skills/git-rewind/scripts/rewind.py aggregate [--level 0|1|2] [--redact] [--public-only]
+python3 skills/git-rewind/scripts/rewind.py privacy                      # the Data Flow Card (--json for the raw summary)
+python3 skills/git-rewind/scripts/rewind.py consent --accept --level 2   # record your choice; narrative steps need it
 python3 skills/git-rewind/scripts/rewind.py render                       # statistics and charts, no narrative
 python3 skills/git-rewind/scripts/rewind.py refresh                      # later: fetch only what changed
 python3 skills/git-rewind/scripts/rewind.py narrative-template           # blanks and allowed evidence for the narrative
 python3 skills/git-rewind/scripts/rewind.py compare --a 2024 --b 2025    # deltas; years or YYYY..YYYY ranges
+python3 skills/git-rewind/scripts/rewind.py share-check [--strict]       # before sharing a report
+python3 skills/git-rewind/scripts/rewind.py clean --yes                  # delete the data folder
+python3 skills/git-rewind/scripts/rewind.py harden --print               # experimental extra settings (prints only)
 ```
 
 Without an agent you get the full statistical report; the agent adds the narrative.
@@ -107,12 +113,31 @@ gh login -> collect -> raw/ -> aggregate -> stats.json + digest/ -> (agent write
 Everything numeric is deterministic and testable. Only the prose depends on a model, and it is validated: every
 highlight must cite repos or PRs that exist in your data, so invented projects are rejected.
 
-## Privacy
+## Security and privacy
 
-Collection talks only to GitHub through `gh`. Aggregation and rendering are local. The one step where data reaches a
-model is the narrative, when the agent reads `digest/` (repo names, commit headlines, PR titles, README excerpts).
-The skill explains this and asks first; `--redact` replaces private repos with aliases and removes their text.
-Details: [`skills/git-rewind/references/privacy.md`](skills/git-rewind/references/privacy.md). The data folder is git-ignored automatically.
+Short version: collection talks only to GitHub, read-only, through your own `gh` login; everything after that is local;
+the only step where data reaches a model is the narrative, and you decide what that step may see.
+
+- **Read-only toward GitHub.** Only `gh api` runs; REST calls are GET and GraphQL must be a single query (checked by a
+  tokenizer before any process starts). For the strictest setup use a fine-grained read-only token (`GH_TOKEN`).
+- **Offline after collection.** `aggregate`, `render` and `share-check` have no network code (a test checks), the PDF
+  browser runs with networking off, and the HTML carries a Content-Security-Policy that allows nothing external.
+- **You choose what the model sees.** `aggregate --level 0|1|2` limits what is written to `stats.json` and `digest/`
+  (numbers only; plus names and dates; plus scrubbed commit headlines, PR titles and README excerpts). `--redact` and
+  `--public-only` work at every level. `privacy` shows a Data Flow Card, and `consent` records your choice; the narrative
+  steps refuse to run without it, or if the digest changed afterwards.
+- **Cleaned text.** Secrets, emails and IP addresses become `[redacted]`; invisible characters and markup are removed;
+  text that tries to instruct an agent is dropped, and the narrative validator rejects links, markup and commands.
+- **Local files are private.** Everything stays in one folder (`0700`, files `0600`, git-ignored), writes are confined to
+  it, and `clean --yes` removes it.
+- **Before you share.** Reports that show private repo names carry a banner; `share-check` scans for private names,
+  emails, local paths and secrets and fails for reports meant to be public.
+- **Honest limits.** An agent with file access can read what you can read, and instructions are not enforcement. The
+  optional [hardened mode](docs/v2/hardened-mode.md) (`harden --print`, experimental) adds an enforced layer, not a guarantee.
+
+Read [SECURITY.md](SECURITY.md) for exactly what is guaranteed by the tool, what is enforced only by the skill's
+instructions, and what is not covered. Details: [`skills/git-rewind/references/privacy.md`](skills/git-rewind/references/privacy.md).
+
 The optional profile skill has its own note: [`skills/git-rewind-profile/references/privacy.md`](skills/git-rewind-profile/references/privacy.md).
 
 ## Limits
