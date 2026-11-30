@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from . import aggregate, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi, narrative, safeio, sample
+from . import aggregate, collect as collect_mod, compare as compare_mod, consent as consent_mod, doctor, ghapi, narrative, safeio, sample, share
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
@@ -202,6 +202,12 @@ def cmd_render(args):
     return 0
 
 
+def cmd_share_check(args):
+    code, text = share.check(args.dir, strict=args.strict)
+    print(text)
+    return code
+
+
 def cmd_clean(args):
     ok, msg = safeio.clean(args.dir, args.yes)
     print(msg)
@@ -314,6 +320,10 @@ def build_parser():
     sp.add_argument("--a", required=True, help="first period: YYYY or YYYY..YYYY")
     sp.add_argument("--b", required=True, help="second period: YYYY or YYYY..YYYY")
     sp.set_defaults(fn=cmd_compare)
+    sp = sub.add_parser("share-check", help="scan report/ for private names, emails, local paths and secrets before sharing")
+    common(sp)
+    sp.add_argument("--strict", action="store_true", help="exit non-zero on any finding, even for a report not meant to be shared")
+    sp.set_defaults(fn=cmd_share_check)
     sp = sub.add_parser("clean", help="delete the data directory (only if git-rewind created it; needs --yes)")
     common(sp)
     sp.add_argument("--yes", action="store_true", help="really delete it")

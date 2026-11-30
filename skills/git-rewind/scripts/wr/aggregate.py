@@ -295,14 +295,13 @@ def build(raw, redact=False, sc=None, level=2, public_only=False):
     timeline = {"months": months_list, "rows": [{"repo": disp(f), "counts": dict(sorted(month_repo[f].items()))} for f in big] if level else []}
 
     tot = lambda k: sum(out_years[y][k] for y in years)
-    touched_all = set(metas) | touched
     hide_filters = redact or level == 0  # org names and exclude patterns can name private organisations
     stats = {
         "meta": {"tool_version": __version__, "raw_schema": man.get("schema_version", 1),
                  "review_dates": "review" if man.get("schema_version", 1) >= 2 else "pr_created", "login": login, "since": since.isoformat(), "until": until.isoformat(),
                  "collected_at": man.get("collected_at"), "redacted": redact, "public_only": bool(opts.get("public_only")) or public_only,
                  "level": level,
-                 "private_names_visible": any(is_private(f) and f not in alias for f in touched_all),
+                 "private_names_visible": any(is_private(f) and f not in alias for f in touched),
                  "orgs_filter": [] if hide_filters else opts.get("orgs", []), "excluded": [] if hide_filters else opts.get("exclude", []),
                  "filters_hidden": bool(hide_filters and (opts.get("orgs") or opts.get("exclude"))),
                  "empty_repos": sum(1 for s in man["repos"].values() if s.get("empty")),
