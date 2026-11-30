@@ -1,7 +1,9 @@
 """Name policy: which real names must not appear in the output text.
 
-generalised (default)  none of the real names from the data: repositories (public and private), owners and organisations
-                       other than the user's own login, and the project names and PR titles of the items
+generalised (default)  none of the real names from the data: the user's own repositories, repositories of owners that hold a
+                       private repository, those owners, and the project names and PR titles of the items. Third-party
+                       public projects (an owner with only public repositories, for example a framework's own repository)
+                       are public technology names, not the user's work, so they may be used
 public_only            private repository names, owners that hold a private repository, and the names and titles of items
                        that touch a private repository; public names may appear
 real_names             nothing is blocked, but the draft must record `real_names_confirmed: true`
@@ -42,19 +44,20 @@ def name_rules(inputs, policy):
         return []
     rules = {}
     login = inputs.login.lower()
-    private_owners = set()
+    private_owners = {full.partition("/")[0] for full, meta in inputs.repos.items() if meta["private"] and "/" in full}
     for full, meta in inputs.repos.items():
         owner, _, short = full.partition("/")
         if not short:
             owner, short = "", full
         if policy == "public_only" and not meta["private"]:
             continue
-        if meta["private"]:
-            private_owners.add(owner)
+        if (policy == "generalised" and not meta["private"] and owner and owner.lower() != login
+                and owner not in private_owners):
+            continue  # a third-party public project: a technology name anyone may use
         _add(rules, "repository", full, MIN_NAME)
         if short.lower() not in GENERIC:
             _add(rules, "repository", short, MIN_NAME)
-        if owner and owner.lower() != login and policy == "generalised":
+        if owner and owner.lower() != login and policy == "generalised" and owner in private_owners:
             _add(rules, "owner or organisation", owner, MIN_NAME)
     if policy == "public_only":
         for owner in private_owners:
