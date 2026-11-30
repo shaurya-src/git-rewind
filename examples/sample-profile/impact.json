@@ -1,0 +1,32 @@
+{
+ "items": {
+  "w-2024-a1b2c3": {
+   "answers": {
+    "how_many": "About 300 partners were onboarded in the first quarter after launch.",
+    "who_used": "Used by finance staff at partner companies to request payouts and check their status."
+   },
+   "provided_by": "user",
+   "status": "answered"
+  },
+  "w-2024-d4e5f6": {
+   "answers": {
+    "improved": "Page load time dropped by about 35 percent on the main screens, and we stopped depending on an unsupported library."
+   },
+   "provided_by": "user",
+   "status": "answered"
+  },
+  "w-2025-0a1b2c": {
+   "answers": {},
+   "provided_by": "user",
+   "status": "skipped"
+  },
+  "w-2025-6a7b8c": {
+   "answers": {
+    "time_saved": "It saves the team roughly 2 hours on every release."
+   },
+   "provided_by": "user",
+   "status": "answered"
+  }
+ },
+ "version": 1
+}
