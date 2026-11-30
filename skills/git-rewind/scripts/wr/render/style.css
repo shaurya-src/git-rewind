@@ -85,3 +85,14 @@ ul.prs li { padding: 2px 0; border-bottom: 1px solid #f1efea; }
 .meth p, .meth li { font-size: 9.4pt; }
 .meth ul { padding-left: 18px; }
 .meth li { margin-bottom: 4px; }
+
+/* major work */
+.mw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.mw-card { border: 1px solid #e6e4de; border-radius: 10px; padding: 9px 11px; background: #fcfcfb; break-inside: avoid; }
+.mw-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.mw-kind { font-size: 7.5pt; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: #0072B2; }
+.mw-dates { font-size: 8pt; color: #85837c; }
+.mw-name { font-size: 10.5pt; font-weight: 650; line-height: 1.25; }
+.mw-body { font-size: 8.6pt; color: #3a3935; margin: 3px 0; }
+.mw-facts { font-size: 8pt; color: #85837c; }
+.mw-flag { display: inline-block; font-size: 7.5pt; background: #fff4d6; color: #7a5200; border-radius: 999px; padding: 1px 7px; margin: 3px 4px 0 0; }

@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from .charts import fmt
+from . import major_work
 
 
 def _cell(s):
     return str(s).replace("|", "\\|").replace("\n", " ")
 
 
-def build(stats, narr=None):
+def build(stats, narr=None, highlights=None):
     narr = narr or {}
     m, T = stats["meta"], stats["totals"]
     out = [f"# Work report: {m['login']}", "",
@@ -36,6 +37,7 @@ def build(stats, narr=None):
         out += [f"**{fmt(s['commits'])}** commits ({s['merges']} merges) · **{s['prs_opened']}** PRs ({s['prs_merged']} merged) · "
                 f"**{s['reviews']}** reviews · {s['active_days']} active days · longest streak {s['streak']}"
                 + (f" · of which bot/dependency-bump: {s.get('bot_prs', 0)} PRs, {s.get('bot_reviews', 0)} reviews" if s.get("bot_prs") or s.get("bot_reviews") else ""), ""]
+        out += major_work.markdown_year(highlights, y) if highlights else []
         rows = [r for r in s["repos"] if r["commits"] or r["prs"]][:15]
         if rows:
             out += ["| Repository | Commits | Lines +/− | PRs | Reviews | What it is |", "|---|--:|--:|--:|--:|---|"]
