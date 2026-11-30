@@ -1,4 +1,4 @@
-@page { size: A4; margin: 14mm 14mm 16mm; @bottom-left { content: "workrecap report"; font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #85837c; } @bottom-right { content: counter(page); font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #85837c; } }
+@page { size: A4; margin: 14mm 14mm 16mm; @bottom-left { content: "git-rewind report"; font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #85837c; } @bottom-right { content: counter(page); font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #85837c; } }
 @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html { font-family: -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #0b0b0b; font-size: 10.5pt; line-height: 1.45; }

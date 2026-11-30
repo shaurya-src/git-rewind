@@ -80,4 +80,4 @@ def ensure_private_dir(path):
     gi = os.path.join(path, ".gitignore")
     if not os.path.exists(gi):
         with open(gi, "w") as f:
-            f.write("# workrecap data may contain private repo names and commit messages\n*\n")
+            f.write("# git-rewind data may contain private repo names and commit messages\n*\n")

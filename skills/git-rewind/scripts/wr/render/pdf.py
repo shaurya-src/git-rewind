@@ -19,7 +19,7 @@ _WIN = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
 
 
 def find_browser():
-    env = os.environ.get("WORKRECAP_BROWSER")
+    env = os.environ.get("GIT_REWIND_BROWSER")
     if env and os.path.exists(env):
         return env
     for p in _MAC + _WIN:
@@ -36,7 +36,7 @@ def to_pdf(html_path, pdf_path):
     """Returns (ok, message). Never raises: the HTML report is already usable if PDF fails."""
     browser = find_browser()
     if not browser:
-        return False, "No Chrome/Chromium/Edge found. Open report.html in a browser and print to PDF (A4, margins default), or set WORKRECAP_BROWSER."
+        return False, "No Chrome/Chromium/Edge found. Open report.html in a browser and print to PDF (A4, margins default), or set GIT_REWIND_BROWSER."
     html_path, pdf_path = Path(html_path).resolve(), Path(pdf_path).resolve()
     with tempfile.TemporaryDirectory() as profile:  # throwaway profile: never touches the user's browser data
         cmd = [browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={profile}",

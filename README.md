@@ -1,4 +1,4 @@
-# workrecap
+# git-rewind
 
 **A multi-year report of your own GitHub work, built by your coding agent.**
 Ask for "my GitHub recap for the last 5 years" and get yearly statistics, charts, a narrative of what you built,
@@ -26,11 +26,11 @@ _Screenshots use synthetic data for a fictional developer. See [`examples/sample
 ## Install (Claude Code)
 
 ```
-/plugin marketplace add shaurya-src/workrecap
-/plugin install workrecap@workrecap
+/plugin marketplace add shaurya-src/git-rewind
+/plugin install git-rewind@git-rewind
 ```
 
-Or copy the skill manually: `cp -r skills/workrecap ~/.claude/skills/`.
+Or copy the skill manually: `cp -r skills/git-rewind ~/.claude/skills/`.
 
 Requirements: [`gh`](https://cli.github.com) logged in (`gh auth login`; for private repos the token needs the `repo`
 scope), Python 3.9+, and optionally Chrome, Chromium or Edge for the PDF. No Python packages to install.
@@ -43,22 +43,22 @@ Just ask Claude:
 
 The skill asks everything it needs up front (period, private repos, narrative or stats only), shows a counts-only
 plan, collects the data, and **asks you to confirm before it reads anything that goes to the model**. Then it writes
-the narrative and renders the report into `./workrecap-data/report/`.
+the narrative and renders the report into `./git-rewind-data/report/`.
 
 Other prompts: "refresh my GitHub report", "redact my private repos and rebuild", "show me a demo report".
 
-Want to look before touching your account? `python3 skills/workrecap/scripts/workrecap.py demo` renders a report
+Want to look before touching your account? `python3 skills/git-rewind/scripts/rewind.py demo` renders a report
 from built-in synthetic data.
 
 ## Command line
 
 ```
-python3 skills/workrecap/scripts/workrecap.py doctor
-python3 skills/workrecap/scripts/workrecap.py collect --plan --years 5     # counts only
-python3 skills/workrecap/scripts/workrecap.py collect --years 5 --background
-python3 skills/workrecap/scripts/workrecap.py aggregate [--redact]
-python3 skills/workrecap/scripts/workrecap.py render                       # statistics and charts, no narrative
-python3 skills/workrecap/scripts/workrecap.py refresh                      # later: fetch only what changed
+python3 skills/git-rewind/scripts/rewind.py doctor
+python3 skills/git-rewind/scripts/rewind.py collect --plan --years 5     # counts only
+python3 skills/git-rewind/scripts/rewind.py collect --years 5 --background
+python3 skills/git-rewind/scripts/rewind.py aggregate [--redact]
+python3 skills/git-rewind/scripts/rewind.py render                       # statistics and charts, no narrative
+python3 skills/git-rewind/scripts/rewind.py refresh                      # later: fetch only what changed
 ```
 
 Without an agent you get the full statistical report; the agent adds the narrative.
@@ -77,7 +77,7 @@ highlight must cite repos or PRs that exist in your data, so invented projects a
 Collection talks only to GitHub through `gh`. Aggregation and rendering are local. The one step where data reaches a
 model is the narrative, when the agent reads `digest/` (repo names, commit headlines, PR titles, README excerpts).
 The skill explains this and asks first; `--redact` replaces private repos with aliases and removes their text.
-Details: [`skills/workrecap/references/privacy.md`](skills/workrecap/references/privacy.md). The data folder is git-ignored automatically.
+Details: [`skills/git-rewind/references/privacy.md`](skills/git-rewind/references/privacy.md). The data folder is git-ignored automatically.
 
 ## Limits
 

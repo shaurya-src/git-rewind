@@ -1,4 +1,4 @@
-"""Command line interface: python3 workrecap.py <command> [options]"""
+"""Command line interface: python3 rewind.py <command> [options]"""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,7 @@ from . import aggregate, collect as collect_mod, doctor, ghapi, narrative, sampl
 from .render import html as html_mod, markdown as md_mod, pdf as pdf_mod
 from .util import ensure_private_dir, log, parse_date, read_json, today, write_json, __version__
 
-DEFAULT_DIR = "workrecap-data"
+DEFAULT_DIR = "git-rewind-data"
 
 
 def _csv(v):
@@ -64,7 +64,7 @@ def cmd_collect(args):
         logf = open(os.path.join(args.dir, "collect.log"), "w")
         subprocess.Popen(argv, stdout=logf, stderr=logf, start_new_session=True)
         _status_writer(args.dir)({"phase": "starting", "done": 0, "total": 0, "failed": 0})
-        print(f"Collecting in the background. Check progress with: workrecap.py status --dir {args.dir}")
+        print(f"Collecting in the background. Check progress with: rewind.py status --dir {args.dir}")
         return 0
     res = collect_mod.collect(args.dir, opts, force=args.force, status=_status_writer(args.dir))
     print(json.dumps(res))
@@ -179,7 +179,7 @@ def cmd_all(args):
 
 
 def cmd_demo(args):
-    d = args.dir if args.dir != DEFAULT_DIR else "workrecap-demo"
+    d = args.dir if args.dir != DEFAULT_DIR else "git-rewind-demo"
     sample.generate(d)
     aggregate.write_all(d)
     write_json(narrative.path(d), sample.sample_narrative())
@@ -189,8 +189,8 @@ def cmd_demo(args):
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="workrecap", description="Multi-year GitHub work report from your own gh login.")
-    p.add_argument("--version", action="version", version=f"workrecap {__version__}")
+    p = argparse.ArgumentParser(prog="git-rewind", description="Multi-year GitHub work report from your own gh login.")
+    p.add_argument("--version", action="version", version=f"git-rewind {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common(sp):

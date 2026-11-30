@@ -1,7 +1,7 @@
 """Synthetic demo data: a fictional developer, a fictional org and invented repositories.
 
 Nothing here is derived from any real account. Seeded, so output is identical on every run.
-Used by `workrecap demo`, the tests and examples/.
+Used by `git-rewind demo`, the tests and examples/.
 """
 from __future__ import annotations
 
