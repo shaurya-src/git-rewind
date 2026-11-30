@@ -34,9 +34,14 @@ class SkillTests(unittest.TestCase):
         self.assertIn("Privacy gate", text)
         self.assertIn("Do not read or print anything", text)
 
+    def test_skill_is_agent_neutral(self):
+        text, _ = self.frontmatter()
+        for word in ("Claude", "AskUserQuestion", "question tool", "/plugin", "Codex", "Gemini", "Cursor", "opencode"):
+            self.assertNotIn(word, text, f"SKILL.md must not name a specific agent or its tools: {word}")
+
     def test_referenced_files_exist(self):
         text, _ = self.frontmatter()
-        for ref in set(re.findall(r"references/[\w.-]+\.md", text)):
+        for ref in set(re.findall(r"references/[\w.-]+\.(?:md|json)", text)):
             self.assertTrue(os.path.exists(os.path.join(SKILL_DIR, ref)), ref)
 
     def test_versions_agree(self):
