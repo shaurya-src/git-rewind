@@ -16,8 +16,8 @@ class WorkflowTests(unittest.TestCase):
                 m = re.match(r"^\s*(?:-\s+)?(?:name|run|runs-on):\s+(.*\S)\s*$", line)
                 if not m:
                     continue
-                value = m.group(1)
-                if value[0] in "\"'|>":
+                value = re.sub(r"\s+#.*$", "", m.group(1))  # a trailing comment is not part of the scalar
+                if not value or value[0] in "\"'|>":
                     continue
                 self.assertNotIn(": ", value, f"{os.path.basename(f)}:{n} has an unquoted ': ' in a plain scalar")
 
