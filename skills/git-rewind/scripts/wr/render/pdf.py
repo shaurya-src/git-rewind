@@ -54,5 +54,6 @@ def to_pdf(html_path, pdf_path):
         except subprocess.TimeoutExpired:
             return False, "Browser timed out while printing the PDF."
     if pdf_path.exists() and pdf_path.stat().st_size > 0:
+        safeio.restrict(str(pdf_path))
         return True, str(pdf_path)
     return False, f"Browser did not produce a PDF: {(p.stderr or '')[-200:]}"
