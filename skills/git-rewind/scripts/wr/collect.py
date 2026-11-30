@@ -16,7 +16,7 @@ import os
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from . import ghapi
+from . import ghapi, safeio
 from .util import (RAW_SCHEMA_VERSION, ensure_private_dir, is_bot_pr, log, parse_date, read_json, safe_name,
                    utcnow_iso, write_json, write_jsonl, __version__)
 
@@ -257,7 +257,7 @@ def fetch_reviews(login, opts):
 def collect(data_dir, opts, force=False, status=None):
     raw = os.path.join(data_dir, "raw")
     ensure_private_dir(data_dir)
-    os.makedirs(os.path.join(raw, "commits"), exist_ok=True)
+    safeio.makedirs(os.path.join(raw, "commits"))
     manifest = read_json(os.path.join(raw, "manifest.json"), {}) or {}
     login, uid = whoami()
     if manifest.get("login") and manifest["login"] != login:
@@ -309,7 +309,7 @@ def collect(data_dir, opts, force=False, status=None):
             state.pop(full)
             p = os.path.join(raw, "commits", safe_name(full) + ".jsonl")
             if os.path.exists(p):
-                os.remove(p)
+                safeio.remove(p)
     metas = {k: v for k, v in metas.items() if k in repos}
     write_json(os.path.join(raw, "repos.json"), sorted(metas.values(), key=lambda m: m["full_name"]))
 
